@@ -1,6 +1,7 @@
 /* ==========================================================
    INTRANET_ITEM_ONLOAN
    Versão 1.0
+   Autor: Miguel Mimoso Correia
 
    Acrescenta um indicador visual aos exemplares
    cujo estado é "Emprestado" no backoffice do Koha.
