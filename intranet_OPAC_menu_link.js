@@ -1,6 +1,7 @@
 /* ==========================================================
    INTRANET_OPAC_MENU_LINK
    Versão 1.0
+   Autor: Miguel Mimoso Correia
 
    Acrescenta "Ver OPAC" ao menu superior do backoffice,
    imediatamente a seguir a "Mais".
