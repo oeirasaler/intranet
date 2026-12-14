@@ -96,13 +96,35 @@ a=j.query.search.map(x=>x.title)
 }
 return Object.values(await entities(a)).filter(e=>refs(e,'P31').includes('Q5')&&label(e)).map(candidate)
 }
-async function viaf(s){
-if(/^Q\d+$/i.test(s))return []
-let j
-try{j=await json(via+'AutoSuggest?query='+encodeURIComponent(s))}catch{
-j=await json('https://viaf.org/api/AutoSuggest?query='+encodeURIComponent(s))
+function isolatedViaf(url){
+return new Promise((resolve,reject)=>{
+const f=D.createElement('iframe')
+f.hidden=true;f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer'
+const done=data=>{
+clearTimeout(limit);window.removeEventListener('message',receive);f.remove()
+if(data)resolve(data);else reject(Error('JSONP'))
 }
-if(!j||!('result' in j)||j.result!=null&&!Array.isArray(j.result))throw Error('formato inesperado')
+const receive=e=>{if(e.source===f.contentWindow&&e.origin==='null'&&e.data?.viaReply===true)done(e.data.payload)}
+const limit=setTimeout(()=>done(null),8000)
+window.addEventListener('message',receive)
+const end='</scr'+'ipt>'
+f.srcdoc='<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' https://viaf.org; base-uri \'none\'"><script>function rbmoViaf(payload){parent.postMessage({viaReply:true,payload},"*")}'+end+'<script src="'+esc(url+'&callback=rbmoViaf')+'">'+end+'<script>rbmoViaf(null)'+end
+D.body.append(f)
+})
+}
+async function viaf(s){
+if(!s)return []
+const url=via+'AutoSuggest?query='+encodeURIComponent(s.replace(/\s+/g,' ').trim().slice(0,200))
+let j
+const valid=d=>d&&typeof d==='object'&&('result' in d)&&(d.result===null||Array.isArray(d.result))
+try{
+j=window.jQuery?.ajax?await new Promise((ok,fail)=>window.jQuery.ajax({url,method:'GET',dataType:'json',jsonp:false,crossDomain:true,timeout:8500,cache:true}).done(ok).fail((r,status)=>fail(status==='timeout'?new DOMException('timeout','TimeoutError'):Error(r.status?'HTTP '+r.status:'rede')))):await json(url)
+if(!valid(j))throw Error('formato inesperado')
+}catch(first){
+if(/^HTTP (403|429)$/.test(first.message))throw first
+try{j=await isolatedViaf(url)}catch{throw first}
+if(!valid(j))throw Error('formato inesperado')
+}
 return (j.result||[]).filter(x=>/^\d+$/.test(x.viafid)&&/^(personal|person|personalname)$/i.test(x.nametype||x.nameType)).map(x=>{
 let [a,b,f]=String(x.term||x.displayForm).split(/,\s*/),d=/^\d{3,4}\s*-/.test(f||'')?f:''
 return {name:[b,a].filter(Boolean).join(' '),dates:d,via:[String(x.viafid)],head:b?{a,b}:null,aliases:[],pseudo:[],birth:[]}
@@ -172,20 +194,42 @@ if(e?.name==='TimeoutError')return 'tempo de espera excedido'
 if(e?.name==='SyntaxError')return 'resposta inválida'
 return /^HTTP \d+|^formato inesperado/.test(e?.message)?e.message:'sem resposta acessível'
 }
-async function search(){clearTimeout(timer);
+let snapshot=null
+async function search(){snapshot=null;clearTimeout(timer);
 scan();let s=q.value.trim().replace(/^viaf\s*:?\s*/i,'')
 if(!s||busy)return
 wdState="pending";viaMessage=""
 const t=++token;last=s;person=null;props=[];list=[];dupes=[];draft='';status='A pesquisar…';msg('');show(0)
-let results=await Promise.allSettled(demo? [demo.wd(s),demo.via(s),s.includes('Gabriel')?[{id:'1001',type:'Pessoa como autor',name:'García Márquez, Gabriel'},{id:'1002',type:'Pessoa como assunto',name:'García Márquez, Gabriel'}]:[]]:[wikidata(s),viaf(s),localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
+const wdTask=Promise.resolve().then(()=>demo?demo.wd(s):wikidata(s))
+const viaTerm=/^Q\d+$/i.test(s)?wdTask.then(rows=>rows.find(x=>x.id===s.toUpperCase())?.name||local(),()=>local()):Promise.resolve(s)
+const viaTask=viaTerm.then(name=>name?(demo?demo.via(name):viaf(name)):[])
+let results=await Promise.allSettled(demo? [wdTask,viaTask,s.includes('Gabriel')?[{id:'1001',type:'Pessoa como autor',name:'García Márquez, Gabriel'},{id:'1002',type:'Pessoa como assunto',name:'García Márquez, Gabriel'}]:[]]:[wdTask,viaTask,localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
 if(t!==token)return
+const name=await viaTerm
+if(t!==token)return
+snapshot={name,s,results}
+mergeResults(results,s,name)
+}
+async function retryVia(){
+if(!snapshot||busy)return
+const {name,s,results}=snapshot
+const t=++token
+const button=$('#retryVia')
+button.disabled=true;button.textContent='A consultar o VIAF…'
+const [response]=await Promise.allSettled([Promise.resolve().then(()=>demo?demo.via(name):viaf(name))])
+if(t!==token||term()!==s)return
+results[1]=response
+mergeResults(results,s,name)
+}
+function mergeResults(results,s,name){
+viaMessage=''
 let [w,v,k]=results.map(r=>r.value||[]);dupes=k
-w=w.filter(x=>matches(x,s))
+w=w.filter(x=>matches(x,s)).map(x=>({...x,confirmed:[]}))
 wdState=results[0].status==='rejected'?'failed':w.length?'found':'empty'
-v=v.filter(x=>matches(x,s)||w.some(a=>a.via.includes(x.via[0])))
+v=v.filter(x=>matches(x,name)||w.some(a=>a.via.includes(x.via[0])))
 for(let item of v){
 const match=w.find(x=>x.via.includes(item.via[0]))
-if(match){match.matched=true;if(item.head)match.vhead=item.head}
+if(match){match.matched=true;match.confirmed.push(item.via[0]);if(item.head)match.vhead=item.head}
 else if(!w.some(x=>!x.id&&x.via[0]===item.via[0]))w.push(item)
 }
 for(const x of w){
@@ -198,6 +242,8 @@ status=list.length+' resultado'+(list.length===1?'':'s')
 if(wdState==='failed')status+=' · Falha na pesquisa Wikidata ('+failure(results[0].reason)+')'
 if(wdState==='empty')status+=' · Sem correspondência no Wikidata'
 if(results[2].status==='rejected')status+=' · Koha sem resposta'
+if(!name)viaMessage='Sem nome para consultar o VIAF.'
+else if(results[1].status==='fulfilled'&&!v.length)viaMessage='Sem correspondência direta no VIAF.'
 if(results[1].status==='rejected')viaMessage='Consulta direta ao VIAF falhou ('+failure(results[1].reason)+').'
 show(0)
 }
@@ -305,7 +351,7 @@ $('#apply').textContent=props.some(p=>p.skip||p.checked)?'Transferir seleção �
 $('#apply').disabled=!n||busy||conflict();$('#undo').disabled=!undo.length||busy;$('#undo').title='Desfazer a última transferência ('+undo.length+')'
 $('footer').hidden=tab!==2&&!undo.length;$('#apply').hidden=tab!==2
 }
-const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v+(x.id&&!x.matched?' · via Wikidata':'')))].filter(Boolean).join('　')
+const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v+(x.id&&!x.confirmed?.includes(v)?' · via Wikidata':' · consulta direta')))].filter(Boolean).join('　')
 function card(x){
 let pic=x.pic?`<img class="avatar" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(x.pic)}?width=160">`:`<div class="avatar">${esc(x.name.split(' ').slice(0,2).map(s=>s[0]).join(''))}</div>`
 return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h2>${esc(x.dates)}<div class="muted">${esc(x.desc)}</div></div></div><div class="row">${sources(x)}</div>${x.via.length>1?warning('Vários VIAF. Confirme e escolha apenas um.'):''}${x.ambiguous?warning('Datas contraditórias no Wikidata.'):''}</article>`
@@ -326,7 +372,7 @@ if(n===3&&!canExport())n=0
 $('nav button:last-child').hidden=!canExport()
 tab=n;all('nav button',sh).forEach((b,i)=>{b.classList.toggle('active',i===n);b.disabled=(i===1||i===2)&&!person;b.setAttribute('aria-pressed',String(i===n))})
 let x=person,html=''
-if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${viaMessage?warning(viaMessage):""}${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(canExport()?'<button id="new">Preparar QuickStatements →</button>':'')
+if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${viaMessage?warning(viaMessage):""}${snapshot?.name&&term()===snapshot.s?'<button id="retryVia" style="margin-top:7px">Repetir pesquisa VIAF</button>':''}${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(canExport()?'<button id="new">Preparar QuickStatements →</button>':'')
 if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${pseudoTools(x)}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar e transferir →</button></div></article>`
 if(n===2&&x){
 html=`<article><h3>${esc(x.name)}</h3><div class="line"><span class="grow muted">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div>${warning(rule)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</article>`
@@ -514,7 +560,7 @@ $('#launch').onclick=open
 $('#close').onclick=close
 window.addEventListener('resize',fit)
 D.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened&&!e.defaultPrevented)close()})
-q.oninput=()=>{
+q.oninput=()=>{snapshot=null;
 token++;wdState='idle';viaMessage='';draft='';last='';list=[];dupes=[];person=null;props=[];status='';msg('');show(0)
 }
 $('#search').onclick=search
@@ -536,6 +582,7 @@ if(b.dataset.dest){const p=props[b.closest('[data-i]').dataset.i],y=main.scrollT
 if(b.dataset.pick!=null)return choose(list[b.dataset.pick])
 if(b.dataset.put!=null)return apply([props[b.dataset.put]])
 if(b.id==='review')show(2)
+if(b.id==='retryVia')return retryVia()
 if(b.id==='new')show(3)
 if(['copy','save'].includes(b.id)&&!canExport()){show(0);return}
 if(b.id==='copy'){try{await navigator.clipboard.writeText($('#qs').value);msg('Instruções copiadas.')}catch{$('#qs').select();msg('Use Ctrl+C para copiar.')}}
