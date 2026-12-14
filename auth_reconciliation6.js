@@ -66,13 +66,13 @@ main.marc{background:#f1f4f8;padding:10px}
 .group .row .line{margin:0!important}
 .group .dest{grid-column:1/-1;margin:0}
 }
-</style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Recolher painel" title="Esc">‹ Recolher</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button title="QuickStatements">Exportar</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button></footer></aside>`
+</style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Recolher painel" title="Esc">‹ Recolher</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button hidden title="QuickStatements">Exportar</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button></footer></aside>`
 const main=$('main'),q=$('#q'),msg=s=>$('#msg').textContent=s
 let tab=0,token=0,list=[],person=null,props=[],undo=[],batch=null,busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
 const WD='https://www.wikidata.org/',via='https://viaf.org/viaf/',link=(url,s)=>demo&&!url.includes('quickstatements')?esc(s):`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(s)} ↗</a>`
 async function json(url){
 const res=await fetch(url,{signal:AbortSignal.timeout(12000)})
-if(!res.ok)throw Error()
+if(!res.ok)throw Error('HTTP '+res.status)
 const j=await res.json();if(j.error)throw Error();return j
 }
 const wd=p=>json(WD+'w/api.php?'+new URLSearchParams({origin:'*',format:'json',...p})),claims=(e,p)=>(e?.claims?.[p]||[]).filter(c=>c.rank!=='deprecated').map(c=>c.mainsnak.datavalue?.value).filter(Boolean),refs=(e,p)=>claims(e,p).map(v=>v.id),label=e=>e?.labels?.pt?.value||e?.labels?.en?.value||Object.values(e?.labels||{})[0]?.value||'',year=(e,p)=>uniq(claims(e,p).filter(d=>d.precision>=9&&d.time.startsWith('+')).map(d=>String(Number(d.time.slice(1).split('-')[0])))),dates=(e,a,b)=>{let x=year(e,a),y=year(e,b);return x.length>1||y.length>1||!x.length&&!y.length?'':(x[0]||'')+'-'+(y[0]||'')}
@@ -90,7 +90,7 @@ async function wikidata(s){
 let a=[]
 if(/^Q\d+$/i.test(s))a=[s.toUpperCase()]
 else{
-const query=/^\d+$/.test(s)?'haswbstatement:P214='+s:s+' haswbstatement:P31=Q5'
+const query=/^\d+$/.test(s)?'haswbstatement:P214='+s:s.replace(/,\s*/g,' ')+' haswbstatement:P31=Q5'
 const j=await wd({action:'query',list:'search',srnamespace:0,srlimit:18,srsearch:query})
 a=j.query.search.map(x=>x.title)
 }
@@ -102,6 +102,7 @@ let j
 try{j=await json(via+'AutoSuggest?query='+encodeURIComponent(s))}catch{
 j=await json('https://viaf.org/api/AutoSuggest?query='+encodeURIComponent(s))
 }
+if(!j||!('result' in j)||j.result!=null&&!Array.isArray(j.result))throw Error('formato inesperado')
 return (j.result||[]).filter(x=>/^\d+$/.test(x.viafid)&&/^(personal|person|personalname)$/i.test(x.nametype||x.nameType)).map(x=>{
 let [a,b,f]=String(x.term||x.displayForm).split(/,\s*/),d=/^\d{3,4}\s*-/.test(f||'')?f:''
 return {name:[b,a].filter(Boolean).join(' '),dates:d,via:[String(x.viafid)],head:b?{a,b}:null,aliases:[],pseudo:[],birth:[]}
@@ -151,13 +152,37 @@ const rows=a=>a.map(x=>`<div class="line row">${link('/cgi-bin/koha/authorities/
 const same=dupes.filter(x=>x.type===current),unknown=dupes.filter(x=>!x.type),other=dupes.filter(x=>x.type&&x.type!==current)
 return dupes.length?`<article style="margin-top:8px"><h3>Possíveis duplicados no Koha</h3>${same.length?rows(same):'<small>Sem correspondência confirmada da mesma tipologia</small>'}${rows(unknown)}${other.length?`<details><summary>Outras tipologias (${other.length})</summary>${rows(other)}</details>`:''}</article>`:''
 }
+let wdState='idle',viaMessage=''
+const term=()=>q.value.trim().replace(/^viaf\s*:?\s*/i,'')
+function matches(x,s){
+if(/^Q\d+$/i.test(s))return x.id===s.toUpperCase()
+if(/^\d+$/.test(s))return x.via.includes(s)
+const words=norm(s.replace(/,?\s*\d{4}\s*[-–]\s*\d{0,4}$/,'')).split(' ').filter(Boolean)
+if(!words.length)return false
+return [x.name,...x.aliases,...x.pseudo,...x.birth,...Object.values(x.e?.labels||{}).map(v=>v.value)].some(n=>{
+const parts=norm(n).split(' ')
+return words.every(w=>{const i=parts.findIndex(v=>w===v||w.length===1&&words.length>1&&v.startsWith(w));return i>=0&&parts.splice(i,1).length})
+})
+}
+function canExport(){
+return wdState==='empty'&&last===term()&&!!last&&!person?.id&&!ids('wikidata').length&&!/^Q\d+$/i.test(last)
+}
+function failure(e){
+if(e?.name==='TimeoutError')return 'tempo de espera excedido'
+if(e?.name==='SyntaxError')return 'resposta inválida'
+return /^HTTP \d+|^formato inesperado/.test(e?.message)?e.message:'sem resposta acessível'
+}
 async function search(){clearTimeout(timer);
 scan();let s=q.value.trim().replace(/^viaf\s*:?\s*/i,'')
 if(!s||busy)return
+wdState="pending";viaMessage=""
 const t=++token;last=s;person=null;props=[];list=[];dupes=[];draft='';status='A pesquisar…';msg('');show(0)
 let results=await Promise.allSettled(demo? [demo.wd(s),demo.via(s),s.includes('Gabriel')?[{id:'1001',type:'Pessoa como autor',name:'García Márquez, Gabriel'},{id:'1002',type:'Pessoa como assunto',name:'García Márquez, Gabriel'}]:[]]:[wikidata(s),viaf(s),localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
 if(t!==token)return
 let [w,v,k]=results.map(r=>r.value||[]);dupes=k
+w=w.filter(x=>matches(x,s))
+wdState=results[0].status==='rejected'?'failed':w.length?'found':'empty'
+v=v.filter(x=>matches(x,s)||w.some(a=>a.via.includes(x.via[0])))
 for(let item of v){
 const match=w.find(x=>x.via.includes(item.via[0]))
 if(match){match.matched=true;if(item.head)match.vhead=item.head}
@@ -169,8 +194,11 @@ x.score=100*!!id+20*!!date+10*exact+5*!!x.matched+2*!!x.id
 x.why=[id&&'Identificador',date&&'Datas',exact&&'Nome',x.matched&&'Duas fontes'].filter(Boolean).join(' · ')
 }
 list=w.sort((a,b)=>b.score-a.score)
-const fails=results.flatMap((r,i)=>r.status==='rejected'?['Wikidata','VIAF','Koha'][i]:[])
-status=list.length+' resultado'+(list.length===1?'':'s')+(fails.length?' · Indisponível: '+fails.join(', '):'')
+status=list.length+' resultado'+(list.length===1?'':'s')
+if(wdState==='failed')status+=' · Falha na pesquisa Wikidata ('+failure(results[0].reason)+')'
+if(wdState==='empty')status+=' · Sem correspondência no Wikidata'
+if(results[2].status==='rejected')status+=' · Koha sem resposta'
+if(results[1].status==='rejected')viaMessage='Consulta direta ao VIAF falhou ('+failure(results[1].reason)+').'
 show(0)
 }
 function split(name,mode='auto',family=[]){
@@ -277,7 +305,7 @@ $('#apply').textContent=props.some(p=>p.skip||p.checked)?'Transferir seleção �
 $('#apply').disabled=!n||busy||conflict();$('#undo').disabled=!undo.length||busy;$('#undo').title='Desfazer a última transferência ('+undo.length+')'
 $('footer').hidden=tab!==2&&!undo.length;$('#apply').hidden=tab!==2
 }
-const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v))].filter(Boolean).join('　')
+const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v+(x.id&&!x.matched?' · via Wikidata':'')))].filter(Boolean).join('　')
 function card(x){
 let pic=x.pic?`<img class="avatar" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(x.pic)}?width=160">`:`<div class="avatar">${esc(x.name.split(' ').slice(0,2).map(s=>s[0]).join(''))}</div>`
 return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h2>${esc(x.dates)}<div class="muted">${esc(x.desc)}</div></div></div><div class="row">${sources(x)}</div>${x.via.length>1?warning('Vários VIAF. Confirme e escolha apenas um.'):''}${x.ambiguous?warning('Datas contraditórias no Wikidata.'):''}</article>`
@@ -294,9 +322,11 @@ return `<div class="row"><small>Pseudónimo</small><div><strong>${esc(name)}</st
 }).join('')
 }
 function show(n=tab){
+if(n===3&&!canExport())n=0
+$('nav button:last-child').hidden=!canExport()
 tab=n;all('nav button',sh).forEach((b,i)=>{b.classList.toggle('active',i===n);b.disabled=(i===1||i===2)&&!person;b.setAttribute('aria-pressed',String(i===n))})
 let x=person,html=''
-if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(last&&!list.length&&!status.includes('…')?'<button id="new">Preparar QuickStatements →</button>':'')
+if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${viaMessage?warning(viaMessage):""}${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(canExport()?'<button id="new">Preparar QuickStatements →</button>':'')
 if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${pseudoTools(x)}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar e transferir →</button></div></article>`
 if(n===2&&x){
 html=`<article><h3>${esc(x.name)}</h3><div class="line"><span class="grow muted">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div>${warning(rule)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</article>`
@@ -305,7 +335,7 @@ const rows=props.map((p,i)=>fn(p)?renderProp(p,i):'').join('')
 if(rows)html+='<article class="group"><h3>'+title+'</h3>'+rows+'</article>'
 }
 }
-if(n===3)html=quick()
+if(n===3)html=local()&&!matches({name:local(),via:ids('viaf'),aliases:[],pseudo:[],birth:[]},last)&&!person?.via?.includes(last)?warning('Pesquise o nome do campo 200 antes de criar o item.'):quick()
 main.classList.toggle("marc",n===2);main.innerHTML=html;main.scrollTop=0;counts()
 }
 function quick(){
@@ -473,7 +503,7 @@ opened=true;$('aside').hidden=false;$('#launch').hidden=true
 scan();fit();refreshLayout()
 if(!last||signature()!==previous){
 q.value=ids('wikidata')[0]||local()||ids('viaf')[0]||''
-if(q.value)search();else{token++;person=null;props=[];last='';status='';list=[];dupes=[];draft='';msg('');show(0)}
+if(q.value)search();else{wdState='idle';viaMessage='';token++;person=null;props=[];last='';status='';list=[];dupes=[];draft='';msg('');show(0)}
 }else counts()
 q.focus({preventScroll:true})
 }
@@ -484,6 +514,9 @@ $('#launch').onclick=open
 $('#close').onclick=close
 window.addEventListener('resize',fit)
 D.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened&&!e.defaultPrevented)close()})
+q.oninput=()=>{
+token++;wdState='idle';viaMessage='';draft='';last='';list=[];dupes=[];person=null;props=[];status='';msg('');show(0)
+}
 $('#search').onclick=search
 q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
 all('nav button',sh).forEach((b,i)=>b.onclick=()=>{if(!busy){scan();show(i)}})
@@ -504,6 +537,7 @@ if(b.dataset.pick!=null)return choose(list[b.dataset.pick])
 if(b.dataset.put!=null)return apply([props[b.dataset.put]])
 if(b.id==='review')show(2)
 if(b.id==='new')show(3)
+if(['copy','save'].includes(b.id)&&!canExport()){show(0);return}
 if(b.id==='copy'){try{await navigator.clipboard.writeText($('#qs').value);msg('Instruções copiadas.')}catch{$('#qs').select();msg('Use Ctrl+C para copiar.')}}
 if(b.id==='save'){let a=D.createElement('a');a.href=URL.createObjectURL(new Blob([$('#qs').value],{type:'text/plain'}));a.download='QuickStatements.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 }
