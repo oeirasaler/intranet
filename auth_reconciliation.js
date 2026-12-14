@@ -1,0 +1,376 @@
+;(()=>{
+'use strict'
+function start(){
+const demo=window.rbmoExample, D=document, all=(q,r=D)=>Array.from(r.querySelectorAll(q)), one=(q,r=D)=>r.querySelector(q), clean=s=>String(s??'').trim(), norm=s=>clean(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim(), esc=s=>clean(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), uniq=a=>[...new Set(a.filter(Boolean))], wait=n=>new Promise(r=>setTimeout(r,n))
+if(!demo&&!location.pathname.endsWith('/authorities/authorities.pl')||D.getElementById('rbmo-recon'))return
+const type=norm([location.search,all('h1,h2').map(el=>el.textContent).join(' '),one('[name=authtypecode]')?.value].join(' '))
+if(!/pessautor|pessassunt|pessoa como (autor|assunto)/.test(type)&&!new URLSearchParams(location.search).has('authid'))return
+let subject=type.includes('assunt');const tags='017 102 120 200 300 330 340 400 500 942'.split(' ')
+let fields={}
+function scan(){
+fields={}
+for(const el of all('li span,li label,li strong,li b,li legend,li div')){
+const t=el.children.length?'':clean(el.textContent)
+if(!tags.includes(t))continue
+const root=el.closest('li')
+if(!root||!one('input,select,textarea',root))continue
+if(!(fields[t]??=[]).includes(root))fields[t].push(root)
+}
+}
+scan()
+if(!fields[200]||!subs(fields[200][0],'a').length)return
+function subs(root,k){
+if(!root)return []
+const inputs=all('input:not([type=hidden]):not([type=button]),textarea,select',root)
+return inputs.filter((v,i)=>!v.matches('.select2-search__field,.select2-input,[type=search]')&&!v.classList.contains('subfieldcode')&&!v.matches('[name^=tag_][name$=_code]')&&(new RegExp('subfield_'+k+'_','i').test(v.id)&&!v.id.includes('_code')||i>0&&inputs[i-1].value===k&&inputs[i-1].tagName==='INPUT'&&!inputs[i-1].matches('.indicator')&&(inputs[i-1].size===1||!inputs[i-1].name||/code/i.test(inputs[i-1].name)||inputs[i-1].matches('.subfieldcode,[maxlength="1"]'))&&!v.matches('[maxlength="1"]')))
+}
+const get=(t,k,r=fields[t]?.[0])=>clean(subs(r,k)[0]?.value), ids=s=>(fields['017']||[]).filter(r=>norm(get('017','2',r))===s).map(r=>get('017','a',r)), local=()=>[get(200,'b'),get(200,'a')].filter(Boolean).join(' ')
+function expand(){
+for(const r of Object.values(fields).flat())for(const el of all('.subfield_line,.subfield,.subfield-list',r)){el.hidden=false;if(getComputedStyle(el).display==='none')el.style.display='block'}
+for(const r of Object.values(fields).flat())for(let v of all('input:not([type=hidden]),textarea,select',r)){
+for(let p=v.parentElement;p&&p!==r;p=p.parentElement){
+if(p.matches('.select2-container,.dropdown-menu'))break
+if(p.tagName==='DETAILS')p.open=true
+if(p.hidden)p.hidden=false
+if(getComputedStyle(p).display==='none')p.style.setProperty('display',p.tagName==='LI'?'list-item':'block','important')
+}
+}
+}
+subject=subject||(!fields['017']&&!fields['340']&&!type.includes('autor'))
+const host=D.createElement('div')
+host.id='rbmo-recon';D.body.append(host)
+const sh=host.attachShadow({mode:'open'}), $=q=>one(q,sh)
+sh.innerHTML=`<style>
+:host{font:14px/1.45 system-ui,sans-serif;color:#142e44;--jade:#006e65;--ink:#112f46;--line:#dde6ec}
+*{box-sizing:border-box}button,input,select,textarea{font:inherit;line-height:1.35;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 11px;min-width:0}button{flex-shrink:0}select{appearance:none;height:auto;padding:8px 26px 8px 10px;background:white linear-gradient(45deg,transparent 50%,#366 50%) right 11px center / 6px 6px no-repeat}#q{flex:1}nav{overflow-x:auto}input{accent-color:var(--jade)}button,a{cursor:pointer;font-weight:600}button:hover{background:#e2f5ef;color:#075d56}button:disabled{opacity:.52;cursor:default}a{color:var(--jade);text-decoration:none}a:hover{text-decoration:underline}input,textarea{width:100%}input:focus,button:focus-visible,select:focus{outline:2px solid #22af9e}aside,#launch{position:fixed;right:0;z-index:10000;box-shadow:-8px 0 42px #08263628}#launch{top:35%;writing-mode:vertical-rl;border-radius:12px 0 0 12px;padding:17px 10px}aside{top:0;height:100dvh;width:min(510px,100vw);background:#f4f7f9;display:flex;flex-direction:column;animation:slide .22s ease-out}aside[hidden],[hidden]{display:none!important}@keyframes slide{from{transform:translateX(100%)}}#grip{position:absolute;left:0;top:0;width:7px;height:100%;cursor:ew-resize;touch-action:none}header{background:linear-gradient(115deg,#112c44,#115053);color:white;padding:19px 21px}header button{background:#ffffff15;border:0;color:white}h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.45px}h3{font-size:15px}small,.muted{color:#587082;font-size:12px}header small{color:#8de1cb;letter-spacing:1.6px;font-size:10px;font-weight:700}section,article{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}section{border-radius:0;margin:0;padding:14px 18px 0}main{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}nav,.line,footer{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}nav{gap:0;margin-top:8px}nav button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:13px;padding:11px 2px;color:#577083}nav .active{color:var(--jade);border-color:var(--jade)}.primary,#launch{background:var(--jade);border-color:transparent;color:white}.primary:hover,#launch:hover{background:#08544f}.warn,.ok{background:#fff3dc;color:#874709;border-radius:9px;padding:10px;margin:9px 0;font-size:13px}.ok{background:#e0f6ee;color:#086151}.pill,code{font:600 11px system-ui;color:#23655e;background:#e2f4ef;padding:4px 7px;border-radius:6px;white-space:nowrap}code{color:#466075;background:#edf2f7}.row{padding:10px 0;border-top:1px solid #e9eef2;margin-top:6px}.row button{padding:6px 10px;font-size:13px}.avatar{display:grid;place-items:center;background:linear-gradient(135deg,#d9f4e9,#bedbea);color:#144d58;font-size:22px;font-weight:650;width:66px;height:76px;border-radius:12px;object-fit:cover}footer{background:white;padding:14px 17px;border-top:1px solid var(--line)}summary{font-weight:600;cursor:pointer}textarea{font:13px/1.6 monospace;margin:10px 0}#msg{padding:0 16px;background:#fff2da;color:#724110}#msg:not(:empty){padding:10px 16px}label{display:block;font-size:12px;margin:6px 0}label input[type=checkbox]{width:auto}details{margin-top:10px}strong{font-weight:650}main:empty:after{content:''}
+</style><button id="launch">◎　 Reconciliar</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Fechar">✕</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button>QuickStatements</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo</button></footer></aside>`
+const main=$('main'),q=$('#q'),msg=s=>$('#msg').textContent=s
+let tab=0,token=0,list=[],person=null,props=[],undo=[],busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
+const WD='https://www.wikidata.org/',via='https://viaf.org/viaf/',link=(url,s)=>demo&&!url.includes('quickstatements')?esc(s):`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(s)} ↗</a>`
+async function json(url){
+const res=await fetch(url,{signal:AbortSignal.timeout(12000)})
+if(!res.ok)throw Error()
+const j=await res.json();if(j.error)throw Error();return j
+}
+const wd=p=>json(WD+'w/api.php?'+new URLSearchParams({origin:'*',format:'json',...p})),claims=(e,p)=>(e?.claims?.[p]||[]).filter(c=>c.rank!=='deprecated').map(c=>c.mainsnak.datavalue?.value).filter(Boolean),refs=(e,p)=>claims(e,p).map(v=>v.id),label=e=>e?.labels?.pt?.value||e?.labels?.en?.value||Object.values(e?.labels||{})[0]?.value||'',year=(e,p)=>uniq(claims(e,p).filter(d=>d.precision>=9&&d.time.startsWith('+')).map(d=>String(Number(d.time.slice(1).split('-')[0])))),dates=(e,a,b)=>{let x=year(e,a),y=year(e,b);return x.length>1||y.length>1||!x.length&&!y.length?'':(x[0]||'')+'-'+(y[0]||'')}
+async function entities(a,extra=false){
+let data={}
+for(let i=0;i<a.length;i+=40)Object.assign(data,(await wd({action:'wbgetentities',ids:a.slice(i,i+40).join('|'),languages:'pt|en|es|fr|it|de|zh',props:extra?'labels|claims':'labels|descriptions|claims|aliases|sitelinks'})).entities)
+return data
+}
+function candidate(e){
+return {e,id:e.id,name:label(e),desc:e.descriptions?.pt?.value||e.descriptions?.en?.value||'',dates:dates(e,'P569','P570'),via:uniq(claims(e,'P214').filter(v=>/^\d+$/.test(v))),aliases:Object.values(e.aliases||{}).flat().map(x=>x.value),pseudo:claims(e,'P742'),birth:claims(e,'P1477').map(x=>x.text)}
+}
+async function wikidata(s){
+let a=[]
+if(/^Q\d+$/i.test(s))a=[s.toUpperCase()]
+else{
+const query=/^\d+$/.test(s)?'haswbstatement:P214='+s:s+' haswbstatement:P31=Q5'
+const j=await wd({action:'query',list:'search',srnamespace:0,srlimit:18,srsearch:query})
+a=j.query.search.map(x=>x.title)
+}
+return Object.values(await entities(a)).filter(e=>refs(e,'P31').includes('Q5')&&label(e)).map(candidate)
+}
+async function viaf(s){
+if(/^Q\d+$/i.test(s))return []
+let j
+try{j=await json(via+'AutoSuggest?query='+encodeURIComponent(s))}catch{
+j=await json('https://viaf.org/api/AutoSuggest?query='+encodeURIComponent(s))
+}
+return (j.result||[]).filter(x=>/^\d+$/.test(x.viafid)&&/^(personal|person|personalname)$/i.test(x.nametype||x.nameType)).map(x=>{
+let [a,b,f]=String(x.term||x.displayForm).split(/,\s*/),d=/^\d{3,4}\s*-/.test(f||'')?f:''
+return {name:[b,a].filter(Boolean).join(' '),dates:d,via:[String(x.viafid)],head:b?{a,b}:null,aliases:[],pseudo:[],birth:[]}
+})
+}
+async function localMatches(s){
+const u='/cgi-bin/koha/authorities/authorities-home.pl?'+new URLSearchParams({op:'do_search',type:'intranet',operator:'contains',marclist:'mainentry',value:s,orderby:'HeadingAsc'})
+const r=await fetch(u,{signal:AbortSignal.timeout(9000)})
+if(!r.ok)throw Error()
+const doc=new DOMParser().parseFromString(await r.text(),'text/html'),id=new URLSearchParams(location.search).get('authid')
+return uniq(all('a[href*="detail.pl?authid="]',doc).map(a=>a.getAttribute('href').match(/authid=(\d+)/)?.[1]).filter(x=>x!==id)).slice(0,8)
+}
+async function search(){clearTimeout(timer);
+scan();let s=q.value.trim().replace(/^viaf\s*:?\s*/i,'')
+if(!s||busy)return
+const t=++token;last=s;person=null;props=[];list=[];dupes=[];draft='';status='A pesquisar…';msg('');show(0)
+let results=await Promise.allSettled(demo? [demo.wd(s),demo.via(s),[]]:[wikidata(s),viaf(s),localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
+if(t!==token)return
+let [w,v,k]=results.map(r=>r.value||[]);dupes=k
+for(let item of v){
+const match=w.find(x=>x.via.includes(item.via[0]))
+if(match){match.matched=true;if(item.head)match.vhead=item.head}
+else if(!w.some(x=>!x.id&&x.via[0]===item.via[0]))w.push(item)
+}
+for(const x of w){
+const exact=[x.name,...x.aliases].map(norm).some(n=>n===norm(local())||n===norm(s)),date=x.dates&&get(200,'f')===x.dates,id=x.id&&(ids('wikidata').includes(x.id)||s.toUpperCase()===x.id)||x.via.some(v=>ids('viaf').includes(v)||v===s)
+x.score=100*!!id+20*!!date+10*exact+5*!!x.matched+2*!!x.id
+x.why=[id&&'Identificador',date&&'Datas',exact&&'Nome',x.matched&&'Duas fontes'].filter(Boolean).join(' · ')
+}
+list=w.sort((a,b)=>b.score-a.score)
+const fails=results.flatMap((r,i)=>r.status==='rejected'?['Wikidata','VIAF','Koha'][i]:[])
+status=list.length+' resultado'+(list.length===1?'':'s')+(fails.length?' · Indisponível: '+fails.join(', '):'')
+show(0)
+}
+function split(name,mode='auto',family=[]){
+let w=name.trim().split(/\s+/),n=w.length-1,rule='Confirmar a palavra de ordem.',fixed=name.match(/(?:Castelo Branco|Corte Real|Espírito Santo|São Paulo|Santa Maria)$/i)
+if(name.includes(',')){let [a,b]=name.split(/,\s*/);return {a,b,rule:'Forma invertida'}}
+if(/^[^,]+ [IVXLCDM]+$/.test(name))return {a:name,b:'',rule:'Numeração romana · confirmar a ordem direta e o título.'}
+if(mode==='direta'||n===0||/^Leonardo da Vinci$/i.test(name))return {a:name,b:'',rule:'Ordem direta · confirmar a forma consagrada.'}
+if(mode==='zh'){
+let a=family.find(x=>name.startsWith(x))||w[0];return {a,b:name.slice(a.length).trim(),rule:'Chinês · confirmar se o apelido precede o nome pessoal.'}
+}
+if(mode==='es'){
+if(n>1)n--
+if(n>1&&/^(de|del|la|las|los)$/i.test(w[n]))n--
+if(n>1&&/^(y|i)$/i.test(w[n]))n--
+rule='Espanhol · confirmar o primeiro apelido e conservar o segundo.'
+}else if(mode==='it'){
+if(n>1&&/^(da|di|del|de|della|dalla|lo|la|dei|degli)$/i.test(w[n-1]))n--
+rule='Italiano · verificar prefixo, época e apelidos compostos.'
+}else if(fixed)n=w.length-fixed[0].split(' ').length
+else if(n>1&&/^(filho|neto|júnior|sobrinho)$/i.test(w[n]))n--
+if(mode==='pt')rule='Português · verificar apelidos compostos e termos de parentesco.'
+const fam=family.sort((a,b)=>b.length-a.length).find(x=>name.endsWith(' '+x))
+if(fam&&mode==='auto')n=w.length-fam.split(' ').length
+return {a:w.slice(n).join(' '),b:w.slice(0,n).join(' '),rule}
+}
+function option(t,v){
+const el=subs(fields[t]?.[0],'a')[0]
+if(!el)return null
+if(el.tagName!=='SELECT')return null
+const choices=all('option',el).filter(o=>o.value&&!o.disabled&&[v.text,v.code].filter(Boolean).some(x=>norm(x)===norm(o.text)||t==='102'&&norm(x)===norm(o.value)))
+return choices.length===1?choices[0].value:null
+}
+async function choose(x){
+let t=++token;draft='';msg('');person=null;props=[];show(1);msg('A consultar a autoridade…')
+if(x.e){
+const e=x.e,ps=['P27','P21','P106','P101','P734','P19','P20','P39'],keys=uniq(ps.flatMap(p=>refs(e,p)))
+let data={}
+try{data=await entities(keys,true)}catch{if(t===token)msg('Dados complementares indisponíveis.')}
+if(t!==token)return
+let values=p=>refs(e,p).map(id=>({id,text:label(data[id]),code:claims(data[id],'P297')[0]})).filter(v=>v.text||v.code)
+x.countries=values('P27');x.sex=values('P21').map(v=>({...v,text:({Q6581097:'Masculino',Q6581072:'Feminino'})[v.id]||v.text}))
+x.roles=values('P39');x.jobs=values('P106');x.areas=values('P101');x.family=values('P734').map(v=>v.text)
+x.places=['P19','P20'].map(p=>values(p).map(v=>v.text).join(', '));x.active=dates(e,'P2031','P2032')
+x.pic=claims(e,'P18')[0];x.wiki=e.sitelinks?.ptwiki?.title
+x.ambiguous=['P569','P570'].some(p=>year(e,p).length>1)
+}
+if(t!==token)return
+if($('#msg').textContent.includes('consultar'))msg('')
+person=x
+const codes=uniq((x.countries||[]).map(v=>v.code))
+x.mode=codes.length===1?({PT:'pt',BR:'pt',IT:'it',ES:'es',CO:'es',MX:'es',AR:'es',CL:'es',PE:'es',UY:'es',VE:'es',CN:'zh',TW:'zh'})[codes[0]]||'auto':'auto'
+build();show(1)
+}
+function build(){
+scan();props=[]
+let x=person,h=x.head||split(x.name,x.mode,x.family),add=(t,k,title,value,opt={})=>{
+t=String(t)
+if(!fields[t]||!value||!subs(fields[t][0],k).length)return
+props.push({t,k,title,value,...opt})
+}
+rule=h.rule||'Forma proposta pelo VIAF'
+add('017','a','Wikidata',x.id,{src:'wikidata'})
+for(let v of x.via)add('017','a','VIAF',v,{src:'viaf',manual:x.via.length>1})
+for(let [t,title,arr] of [['102','Nacionalidade',x.countries],['120','Género',x.sex]])for(let v of arr||[])add(t,'a',title,v.text||v.code,{coded:v,manual:arr.length>1})
+add(200,'a','Palavra de ordem',h.a);add(200,'b','Restante nome',h.b)
+add(200,'f','Datas',x.dates)
+if(x.roles?.length)add(200,'c','Distinção a validar',x.roles[0].text,{manual:true})
+const roman=h.a?.match(/^(.+?) ([IVXLCDM]+)$/)
+if(roman&&!h.b){props.find(p=>p.t==='200'&&p.k==='a').value=roman[1];add(200,'d','Numeração',roman[2])}
+const full=x.birth.find(n=>n&&x.name.includes('.')&&n.endsWith(h.a)&&n!==x.name)
+if(full)add(200,'g','Nome desenvolvido',full.slice(0,-h.a.length).trim(),{manual:true})
+for(const [k,title,arr] of [['c','Profissão',x.jobs],['d','Área de atividade',x.areas]])add(340,k,title,arr?.map(v=>v.text).join(', '))
+add(340,'f','Atividade',x.active)
+if(x.id&&props.some(p=>p.t==='340'))add(340,'9','Fonte',WD+'entity/'+x.id)
+let seen=new Set([norm(x.name),norm(h.a+' '+(h.b||''))])
+for(let s of uniq([...x.pseudo,...x.birth,...x.aliases,x.vhead&&x.vhead.b+' '+x.vhead.a])){
+if(!s||seen.has(norm(s)))continue
+seen.add(norm(s))
+let z=split(s,x.mode),pseudo=x.pseudo.includes(s)
+add(400,'a',pseudo?'Pseudónimo':x.birth.includes(s)?'Nome de nascimento':'Variante',z.a,{b:z.b||'',variant:true,pseudo,manual:true})
+}
+}
+function state(p){
+const {t,k,value:v}=p,roots=fields[t]||[],old=get(t,k),same='Coincide',conf='Diverge'
+if(!v||!roots.length)return 'Rever'
+if(p.src)return ids(p.src).includes(v)?same:ids(p.src).length?conf:'Novo'
+if(p.variant)return roots.some(r=>norm(get(t,'a',r))===norm(v)&&norm(get(t,'b',r))===norm(p.b))?same:'Novo'
+if(p.coded){
+let val=option(t,p.coded)
+if(!val)return 'Sem código'
+if(subs(roots[0],k).some(e=>e.value===val))return same
+if(t==='102')return 'Novo'
+}
+if(old)return old===v?same:conf
+if(t==='340'&&get(340,'9')&&get(340,'9')!==WD+'entity/'+person.id)return 'Rever'
+return 'Novo'
+}
+const conflict=()=>!!person&&((ids('wikidata').length>0&&person.id&&!ids('wikidata').includes(person.id))||person.via.length&&ids('viaf').length&&!person.via.some(v=>ids('viaf').includes(v)))||props.some(p=>state(p)==='Diverge'&&(p.src||p.t==='200'))||person?.ambiguous
+function eligible(){return props.filter(p=>state(p)==='Novo'&&(!p.manual||p.checked)&&!p.skip)}
+function counts(){
+const n=eligible().length
+$('#count').textContent=person?n+' a transferir':''
+$('#apply').disabled=!n||busy||conflict();$('#undo').disabled=!undo.length||busy
+$('footer').hidden=tab!==2&&!undo.length;$('#apply').hidden=tab!==2
+}
+const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v))].filter(Boolean).join('　')
+function card(x){
+let pic=x.pic?`<img class="avatar" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(x.pic)}?width=160">`:`<div class="avatar">${esc(x.name.split(' ').slice(0,2).map(s=>s[0]).join(''))}</div>`
+return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h2>${esc(x.dates)}<div class="muted">${esc(x.desc)}</div></div></div><div class="row">${sources(x)}</div>${x.via.length>1?warning('Vários VIAF. Confirme e escolha apenas um.'):''}${x.ambiguous?warning('Datas contraditórias no Wikidata.'):''}</article>`
+}
+function renderProp(p,i){
+const s=state(p),ok=s==='Novo',old=get(p.t,p.k)
+return `<div class="row" data-i="${i}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':'←'}</button></div>${p.pseudo&&fields[500]?`<select aria-label="Destino"><option value="400">400 · Variante</option><option value="500" ${p.t==='500'?'selected':''}>500 · Identidade relacionada</option></select>`:''}</div>`
+}
+function show(n=tab){
+tab=n;all('nav button',sh).forEach((b,i)=>b.classList.toggle('active',i===n))
+let x=person,html=''
+if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${dupes.length?`<div class="warn">Verificar possíveis duplicados no Koha<br>${dupes.map(id=>link('/cgi-bin/koha/authorities/detail.pl?authid='+id,'#'+id)).join('　')}</div>`:''}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Ver →</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(last&&!list.length&&!status.includes('…')?'<button id="new">Preparar QuickStatements →</button>':'')
+if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]],['Pseudónimos',x.pseudo]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar com UNIMARC →</button></div></article>`
+if(n===2&&x){
+html=`<article><h3>${esc(x.name)}</h3><div class="line"><span class="grow muted">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div>${warning(rule)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</article>`
+for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Variantes e relações',p=>p.variant]]){
+const rows=props.map((p,i)=>fn(p)?renderProp(p,i):'').join('')
+if(rows)html+='<article><h3>'+title+'</h3>'+rows+'</article>'
+}
+}
+if(n===3)html=quick()
+main.innerHTML=html;main.scrollTop=0;counts()
+}
+function quick(){
+let id=person?.id||ids('wikidata').find(x=>/^Q\d+$/.test(x)),target=id||'LAST',lines=id?[]:['CREATE','LAST\tP31\tQ5'],name=local().replace(/[\r\n\t"]/g,' ').trim()
+if(name&&!person?.e?.labels?.pt)lines.push(target+'\tLpt\t"'+name+'"')
+function put(p,v){if(v&&!person?.e?.claims?.[p]?.length)lines.push(target+'\t'+p+'\t'+v)}
+let date=get(200,'f').match(/^(\d{4})?\s*-\s*(\d{4})?$/)
+if(date)for(let i of [1,2])if(date[i])put(i===1?'P569':'P570','+'+date[i]+'-00-00T00:00:00Z/9')
+const vs=uniq(ids('viaf').filter(s=>/^\d+$/.test(s)))
+if(vs.length===1)put('P214','"'+vs[0]+'"')
+const sex=norm(subs(fields[120]?.[0],'a')[0]?.selectedOptions?.[0]?.text)
+put('P21',({masculino:'Q6581097',feminino:'Q6581072'})[sex])
+const country={PT:'Q45',ES:'Q29',IT:'Q38',BR:'Q155',FR:'Q142',DE:'Q183',GB:'Q145',US:'Q30',CN:'Q148',CO:'Q739'}
+for(let e of subs(fields[102]?.[0],'a'))put('P27',country[e.value.toUpperCase()])
+if(conflict())return warning('Resolva as divergências antes de preparar o enriquecimento.')
+if(id&&!person?.e&&!demo)return warning('Pesquise e selecione '+id+' antes de preparar o enriquecimento.')
+if(!name)return warning('Preencha primeiro o nome no campo 200.')
+return `<article><h3>${id?'Enriquecer '+esc(id):'Criar item'}</h3>${warning(id?'Verifique as declarações e acrescente as fontes antes de executar.':'Confirme a ausência de duplicados, a relevância e as fontes antes de criar.')}${!name?warning('Preencha primeiro o nome no campo 200.'):''}${id&&!person?.e?warning('Item ainda não consultado. Pesquise o QID antes de exportar.'):''}<textarea id="qs" rows="10" aria-label="Instruções QuickStatements">${esc(draft||lines.join('\n'))}</textarea><div class="line"><button id="copy">Copiar</button><button id="save">Descarregar</button>${link('https://quickstatements.toolforge.org/','QuickStatements')}</div></article>`
+}
+function write(el,v){
+if(!el||el.disabled||el.readOnly||el.value===v)return el?.value===v
+const old=el.value
+el.value=v
+if(el.value!==v){el.value=old;return false}
+undo.push({el,old,v})
+for(let name of ['input','change'])el.dispatchEvent(new Event(name,{bubbles:true}))
+return true
+}
+function indicators(r){
+let a=all('input:not([type=hidden]):not([type=button])',r)
+return a.slice(0,2).filter(e=>e.matches('.indicator,[name*=indicator],[maxlength="1"],[size="1"]')&&!e.matches('.subfieldcode,[name*=subfield]'))
+}
+async function repeat(t,sub=false){
+const before=sub?subs(fields[t][0],'a'):fields[t].slice(),r=fields[t].at(-1)
+const btn=all('button,a,input[type=button]',sub?before.at(-1).closest('li')||r:r).find(b=>(sub?/clonesubfield|repeat.?subfield|repetir subcampo/i:/clonefield|repeat.?field|repetir campo/i).test([b.className,b.title,b.getAttribute('onclick')].join(' ')))
+if(!btn)return
+btn.click()
+for(let i=0;i<12;i++){
+await wait(55);scan()
+const next=(sub?subs(fields[t][0],'a'):fields[t]).find(e=>!before.includes(e))
+if(next)return next
+}
+}
+async function transfer(p){
+if(state(p)!=='Novo')return false
+const {t,k}=p
+let r=fields[t][0],v=p.coded?option(t,p.coded):p.value
+if(p.src||p.variant){
+const empty=r=>all('textarea,select,input:not([type=hidden]):not([type=button])',r).filter(e=>!e.matches('.indicator,.subfieldcode,[maxlength="1"],[name*=indicator],[name$=_code],[size="1"]')).every(e=>!clean(e.value))&&!get(t,'a',r)&&!get(t,'2',r)&&!get(t,'b',r)
+r=fields[t].find(empty)||await repeat(t)
+if(!r||!empty(r))return false
+}
+let el=subs(r,k)[0]
+if(t==='102')el=subs(r,k).find(e=>!e.value)||await repeat(t,true)
+if(!el||clean(el.value)||!v)return false
+let pairs=[[el,v]],ind=indicators(r)
+if(p.src)pairs.push([subs(r,'2')[0],p.src],[ind[0],'7'])
+if(p.variant&&p.b)pairs.push([subs(r,'b')[0],p.b])
+if(p.variant||t==='200'&&['a','b'].includes(k)){
+let inv=p.variant?p.b:k==='b'||get(200,'b')||props.some(z=>z.t==='200'&&z.k==='b'&&!z.skip&&z.value)
+pairs.push([ind[1],inv?'1':'0'])
+}
+if(pairs.some(([e,v])=>!e||e.disabled||e.readOnly||clean(e.value)&&e.value!==v||e.maxLength>0&&e.maxLength<v.length))return false
+return pairs.every(([e,v])=>write(e,v))
+}
+async function apply(items){
+if(busy||!items.length)return
+scan()
+if(conflict()&&!confirm('Há divergências. Verificou a identidade e pretende transferir este dado isoladamente?'))return
+if(!confirm('Confirmar a identidade de '+person.name+' e transferir '+items.length+' proposta(s) para a folha de recolha?'))return
+busy=true;counts();undo=[];let n=0,failed=[]
+try{
+expand()
+for(let p of items){
+try{if(p.k==='9'&&failed.some(f=>f.startsWith('340')))continue;if(await transfer(p))n++;else failed.push(p.t+' $'+p.k)}catch{failed.push(p.t+' $'+p.k)}
+}
+draft='';scan();expand()
+}finally{busy=false;show(2);msg(n+' transferida(s). '+(failed.length?'Verificar no Koha: '+uniq(failed).join(', '):'Registo por guardar.'))}
+}
+function revert(){
+let missed=0
+for(let {el,old,v} of undo.reverse()){
+if(el.isConnected&&el.value===v){el.value=old;el.dispatchEvent(new Event('change',{bubbles:true}))}else missed++
+}
+undo=[];draft='';show(2);msg('Transferência desfeita.'+(missed?' Mantidas alterações posteriores.':''))
+}
+function open(){
+$('aside').hidden=false;$('#launch').hidden=true
+scan();q.value=ids('wikidata')[0]||local()||ids('viaf')[0]||q.value
+if(q.value&&q.value!==last)search();else show()
+q.focus()
+}
+$('#launch').onclick=open
+$('#close').onclick=()=>{$('aside').hidden=true;$('#launch').hidden=false}
+$('#search').onclick=search
+q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
+all('nav button',sh).forEach((b,i)=>b.onclick=()=>{if(!busy){scan();show(i)}})
+$('#undo').onclick=revert
+$('#apply').onclick=()=>{scan();if(!conflict())apply(eligible())}
+main.onclick=async e=>{
+let b=e.target.closest('button');if(!b||busy)return
+if(b.dataset.pick!=null)return choose(list[b.dataset.pick])
+if(b.dataset.put!=null)return apply([props[b.dataset.put]])
+if(b.id==='review')show(2)
+if(b.id==='new')show(3)
+if(b.id==='copy'){try{await navigator.clipboard.writeText($('#qs').value);msg('Instruções copiadas.')}catch{$('#qs').select();msg('Use Ctrl+C para copiar.')}}
+if(b.id==='save'){let a=D.createElement('a');a.href=URL.createObjectURL(new Blob([$('#qs').value],{type:'text/plain'}));a.download='QuickStatements.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+}
+main.oninput=e=>{
+const el=e.target
+if(el.id==='qs')draft=el.value
+if(el.dataset.key){
+let row=el.closest('[data-i]'),p=props[row.dataset.i];p[el.dataset.key]=el.value.trim()
+row.querySelector('small').textContent=state(p);row.querySelector('button').disabled=state(p)!=='Novo';counts()
+}
+}
+main.onchange=e=>{
+const el=e.target
+if(el.id==='mode'){person.mode=el.value;person.head=null;build();show(2);return}
+let row=el.closest('[data-i]');if(!row)return
+let p=props[row.dataset.i],scroll=main.scrollTop
+if(el.type==='checkbox'){
+p.checked=el.checked;p.skip=!el.checked
+if(p.src==='viaf'&&el.checked)props.filter(z=>z!==p&&z.src==='viaf').forEach(z=>z.checked=false)
+}else if(el.tagName==='SELECT')p.t=el.value
+else return
+show();main.scrollTop=scroll
+}
+$('#grip').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);e.target.onpointermove=a=>{if(a.buttons)$('aside').style.width=Math.min(innerWidth,Math.max(400,innerWidth-a.clientX))+'px'}}
+let timer
+D.addEventListener('change',e=>{
+if(busy||!fields[200][0].contains(e.target)||$('aside').hidden)return
+clearTimeout(timer);timer=setTimeout(()=>{if(local()&&local()!==last&&!person){q.value=local();search()}},650)
+})
+open()
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()
+})()
