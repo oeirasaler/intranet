@@ -46,7 +46,7 @@ sh.innerHTML=`<style>
 aside,#launch{right:auto;left:0;box-shadow:4px 0 24px #092b4220}#launch{top:36%;border-radius:0 10px 10px 0;padding:13px 7px;font-size:13px}#grip{left:auto;right:0;width:6px;background:linear-gradient(#99b4d7,#99b4d7) center/3px 46px no-repeat}aside{width:420px;max-width:100vw;font-size:13px}header{padding:10px 14px}h2{font-size:17px}h3{font-size:14px}section{padding:10px 12px 0}main{padding:10px 12px}article{padding:10px 12px;margin-bottom:8px;border-radius:11px}button,input,textarea,select{padding:6px 8px;border-radius:7px}select{padding-right:23px}.line{gap:6px}nav{margin:7px 0 8px;gap:3px;background:#eef3f6;padding:3px;border-radius:9px}nav button{font-size:12px;padding:6px 4px;background:transparent;border:0;border-radius:7px}nav .active{color:white;background:#274372}nav button:disabled{opacity:.55}.row{padding:5px 0;margin-top:4px}.row button{padding:5px 8px;font-size:12px}.row button[data-put]:enabled{background:#e6effc;color:#274372;border-color:#bfd5f0}.row button[data-put]:hover:enabled,.dest button[aria-pressed=true]{background:var(--koha-blue);color:white}.dest{display:flex;gap:4px;margin-top:5px}.dest button{flex:1}.warn,.ok{font-size:12px;padding:7px 9px;margin:6px 0 0}footer{padding:9px 12px}#msg:not(:empty){font-size:12px;padding:6px 12px}input[type=checkbox]{width:16px!important;height:16px;margin:0}#close{font-size:12px}#count{font-size:11px}.row small{font-size:11px}.row[data-i] input:not([type=checkbox]){padding:5px 7px}.row code{padding:3px 5px}#apply{font-size:12px}
 </style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Recolher painel" title="Esc">‹ Recolher</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button title="QuickStatements">Exportar</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button></footer></aside>`
 const main=$('main'),q=$('#q'),msg=s=>$('#msg').textContent=s
-let tab=0,token=0,list=[],person=null,props=[],undo=[],busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
+let tab=0,token=0,list=[],person=null,props=[],undo=[],batch=null,busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
 const WD='https://www.wikidata.org/',via='https://viaf.org/viaf/',link=(url,s)=>demo&&!url.includes('quickstatements')?esc(s):`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(s)} ↗</a>`
 async function json(url){
 const res=await fetch(url,{signal:AbortSignal.timeout(12000)})
@@ -252,7 +252,7 @@ function counts(){
 const n=eligible().length
 $('#count').textContent=person?n+' a transferir':''
 $('#apply').textContent=props.some(p=>p.skip||p.checked)?'Transferir seleção →':'Transferir tudo →'
-$('#apply').disabled=!n||busy||conflict();$('#undo').disabled=!undo.length||busy
+$('#apply').disabled=!n||busy||conflict();$('#undo').disabled=!undo.length||busy;$('#undo').title='Desfazer a última transferência ('+undo.length+')'
 $('footer').hidden=tab!==2&&!undo.length;$('#apply').hidden=tab!==2
 }
 const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v))].filter(Boolean).join('　')
@@ -296,14 +296,30 @@ if(id&&!person?.e&&!demo)return warning('Pesquise e selecione '+id+' antes de pr
 if(!name)return warning('Preencha primeiro o nome no campo 200.')
 return `<article><h3>${id?'Enriquecer '+esc(id):'Criar item'}</h3>${warning(id?'Verifique as declarações e acrescente as fontes antes de executar.':'Confirme a ausência de duplicados, a relevância e as fontes antes de criar.')}${!name?warning('Preencha primeiro o nome no campo 200.'):''}${id&&!person?.e?warning('Item ainda não consultado. Pesquise o QID antes de exportar.'):''}<textarea id="qs" rows="10" aria-label="Instruções QuickStatements">${esc(draft||lines.join('\n'))}</textarea><div class="line"><button id="copy">Copiar</button><button id="save">Descarregar</button>${link('https://quickstatements.toolforge.org/','QuickStatements')}</div></article>`
 }
-function write(el,v){
+function notifyField(el){
+for(const name of ['input','change'])el.dispatchEvent(new Event(name,{bubbles:true}))
+if(el.tagName==='SELECT'&&window.jQuery)window.jQuery(el).trigger('change.select2')
+}
+function resolve(x){
+if(x.el.isConnected)return x.el
+const roots=fields[x.t]||[]
+const r=x.root.isConnected?x.root:roots.find(e=>e.id&&e.id===x.root.id)||(roots.length===x.count?roots[x.index]:null)
+if(!r)return null
+const choices=x.ind>=0?indicators(r):subs(r,x.key)
+return choices.find(e=>x.el.id&&e.id===x.el.id)||choices[x.pos]
+}
+function write(el,v,t,r,k){
 if(!el||el.disabled||el.readOnly||el.value===v)return el?.value===v
-const old=el.value
+const old=el.value,ind=indicators(r).indexOf(el),key=subs(r,k).includes(el)?k:subs(r,'2').includes(el)?'2':'b'
+const pos=ind>=0?ind:subs(r,key).indexOf(el)
 el.value=v
 if(el.value!==v){el.value=old;return false}
-undo.push({el,old,v})
-for(let name of ['input','change'])el.dispatchEvent(new Event(name,{bubbles:true}))
+batch.changes.push({el,old,v,t,root:r,index:fields[t].indexOf(r),count:fields[t].length,ind,key,pos})
+notifyField(el)
 return true
+}
+function values(r){
+return JSON.stringify(all('input:not([type=hidden]):not([type=button]),textarea,select',r).map(e=>[e.name,e.value,e.checked]))
 }
 function indicators(r){
 let a=all('input:not([type=hidden]):not([type=button])',r)
@@ -317,7 +333,11 @@ btn.click()
 for(let i=0;i<12;i++){
 await wait(55);scan()
 const next=(sub?subs(fields[t][0],'a'):fields[t]).find(e=>!before.includes(e))
-if(next)return next
+if(next){
+const root=sub?next.closest('li'):next
+if(root&&(!sub||root!==r&&!before.some(el=>root.contains(el))))batch.added.push({root,initial:values(root)})
+return next
+}
 }
 }
 async function transfer(p){
@@ -340,36 +360,70 @@ let inv=p.variant?p.b:k==='b'||get(200,'b')||props.some(z=>z.t==='200'&&z.k==='b
 pairs.push([ind[1],inv?'1':'0'])
 }
 if(pairs.some(([e,v])=>!e||e.disabled||e.readOnly||clean(e.value)&&e.value!==v||e.maxLength>0&&e.maxLength<v.length))return false
-return pairs.every(([e,v])=>write(e,v))
+return pairs.every(([e,v])=>write(e,v,t,r,k))
+}
+function rememberPosition(item){
+const anchor=one('[data-i="'+props.indexOf(item)+'"]',main)||all('[data-i]',main).find(el=>el.getBoundingClientRect().bottom>main.getBoundingClientRect().top)
+const y=main.scrollTop,top=anchor?.getBoundingClientRect().top
+return ()=>{
+const row=anchor&&one('[data-i="'+anchor.dataset.i+'"]',main)
+main.scrollTop=row&&y>0?main.scrollTop+row.getBoundingClientRect().top-top:y
+}
 }
 async function apply(items){
 if(busy||!items.length)return
 scan()
 if(conflict()&&!confirm('Há divergências. Verificou a identidade e pretende transferir este dado isoladamente?'))return
 if(!confirm('Confirmar a identidade de '+person.name+' e transferir '+items.length+' proposta(s) para a folha de recolha?'))return
-busy=true;counts();undo=[];let n=0,failed=[]
+const restore=rememberPosition(items.length===1?items[0]:null)
+busy=true;counts();batch={changes:[],added:[]};let n=0,failed=[]
 try{
 expand()
 for(let p of items){
 try{if(p.k==='9'&&failed.some(f=>f.startsWith('340')))continue;if(await transfer(p))n++;else failed.push(p.t+' $'+p.k)}catch{failed.push(p.t+' $'+p.k)}
 }
 draft='';scan();expand()
-}finally{busy=false;show(2);msg(n+' transferida(s). '+(failed.length?'Verificar no Koha: '+uniq(failed).join(', '):'Registo por guardar.'))}
+ }finally{
+if(batch.changes.length||batch.added.length){
+for(const x of batch.changes)x.count=fields[x.t]?.length
+undo.push(batch)
 }
-function revert(){
-let missed=0
-for(let {el,old,v} of undo.reverse()){
-if(el.isConnected&&el.value===v){el.value=old;el.dispatchEvent(new Event('change',{bubbles:true}))}else missed++
+batch=null;busy=false;show(2);msg(n+' transferida(s). '+(failed.length?'Verificar no Koha: '+uniq(failed).join(', '):'Registo por guardar.'));restore()}
 }
-undo=[];draft='';show(2);msg('Transferência desfeita.'+(missed?' Mantidas alterações posteriores.':''))
+async function revert(){
+if(busy||!undo.length)return
+const restore=rememberPosition(null),action=undo.pop(),changed=[]
+busy=true;counts();clearTimeout(timer)
+let missed=0,kept=0
+try{
+scan()
+for(const x of action.changes.slice().reverse()){
+const el=resolve(x)
+if(!el){missed++;continue}
+if(el.value===x.old)continue
+if(el.value!==x.v){kept++;continue}
+el.value=x.old
+changed.push(x)
+}
+for(const x of changed){
+const el=resolve(x)
+if(el)notifyField(el)
+}
+await wait(60)
+scan()
+for(const x of changed)if(resolve(x)?.value!==x.old)missed++
+for(const {root,initial} of action.added.reverse()){
+if(root.isConnected&&values(root)===initial)root.remove()
+}
+}finally{
+busy=false;draft='';scan();show(person?2:tab)
+msg(missed?'Não foi possível repor '+missed+' valor(es). Verifique a folha.':kept?'Mantidas as alterações manuais. Restantes valores repostos.':'Transferência desfeita.')
+restore()
+}
 }
 const layout=D.createElement('style')
 layout.textContent=`
 body.rbmo-docked{margin-left:var(--rbmo-width)!important;width:auto!important;min-width:0!important;max-width:calc(100% - var(--rbmo-width))!important}
-body.rbmo-docked :is(.main,.container-fluid,#authoritytabs,#authorityform,#f,#tabs,.tab-content,.tab-pane,.tag,.subfield_line){min-width:0!important;box-sizing:border-box}
-body.rbmo-docked :is(#authoritytabs,#authorityform,#tabs,.tab-content,.tab-pane){max-width:100%!important;width:100%!important}
-body.rbmo-docked :is(.subfield_line,li) :is(input,textarea,select,.select2-container){max-width:100%;min-width:0;box-sizing:border-box}
-body.rbmo-docked :is(#toolbar.fixed,#toolbar.floating,.sticky-wrapper #toolbar.fixed){left:var(--rbmo-width)!important;max-width:calc(100vw - var(--rbmo-width))!important}
 `
 D.head.append(layout)
 let wanted=420,previous='',opened=false
