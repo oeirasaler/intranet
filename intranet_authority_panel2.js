@@ -1,6 +1,6 @@
 /* ==========================================================
    INTRANET_AUTHORITY_RECONCILIATION
-   Versão 2.0
+   Versão 2.1
    Autor: Miguel Mimoso Correia
 
    Reconciliação e enriquecimento de autoridades no editor
@@ -29,7 +29,7 @@
 
     if (window.INTRANET_AUTHORITY_RECONCILIATION_ACTIVE) return;
     window.INTRANET_AUTHORITY_RECONCILIATION_ACTIVE = true;
-    window.INTRANET_AUTHORITY_RECONCILIATION_VERSION = "2.0";
+    window.INTRANET_AUTHORITY_RECONCILIATION_VERSION = "2.1";
 
     if (!window.jQuery) {
         console.warn("Authority Reconciliation: jQuery não está disponível.");
@@ -1128,6 +1128,18 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
 #intranet-authority-reconciliation-root .intranet-authority-reconciliation-accordion-body{border:0;padding:12px 4px 18px}
 .ra2{container-type:inline-size;color:#243342;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.ra2-header{display:flex;align-items:flex-start;gap:15px;padding:8px 0 20px}.ra2-header h2{font-size:clamp(20px,4cqw,30px);margin:3px 0;font-weight:700;letter-spacing:-.025em;line-height:1.15}.ra2-header p{margin:5px 0}.ra2-kicker{font-size:10px;letter-spacing:.11em;color:#687888;font-weight:700}.ra2-portrait{width:100px;height:130px;object-fit:contain;background:#f2f4f6;border-radius:4px;flex-shrink:0}.ra2-placeholder{display:grid;place-items:center;font-size:11px;color:#687888}.ra2-caption,.ra2 small{color:#657482;font-size:11px}.ra2-nav{display:flex;flex-wrap:wrap;border-bottom:1px solid #dce2e7;gap:4px;margin-bottom:16px}.ra2-nav button{background:transparent;border:0;border-bottom:2px solid transparent;padding:8px 10px;color:#4a5967;font-weight:600;cursor:pointer}.ra2-nav button[aria-pressed=true]{border-bottom-color:#34556d;color:#203e55}.ra2-pane[hidden]{display:none!important}.ra2 h3{font-size:14px;font-weight:700;margin:18px 0 7px;color:#263c4e}.ra2-facts>div,.ra2-row{display:flex;gap:12px;justify-content:space-between;border-bottom:1px solid #e8edf0;padding:8px 0;align-items:start}.ra2-facts b{flex:0 0 35%;font-size:11px;color:#637381;font-weight:600}.ra2-facts span{flex:1;min-width:0}.ra2-btn{background:#fff;border:1px solid #aebcc7;color:#294a63;border-radius:4px;padding:5px 9px;font-size:11px;cursor:pointer;flex-shrink:0}.ra2-btn:hover{background:#f0f4f7}.ra2 textarea,.ra2-filter{width:100%;margin:8px 0;padding:8px;border:1px solid #cbd4dc;border-radius:4px}.ra2-property{border-bottom:1px solid #e3e8ec;padding:7px 0}.ra2-property summary{cursor:pointer;font-weight:600}.ra2-property small{font-weight:400}.ra2-statement{padding:9px 10px;border-left:2px solid #e0e6ea;margin:5px 0}.ra2-warning{border-left:3px solid #aa792e;padding:8px 10px;margin:6px 0;background:#fffaf1;color:#60451e;font-size:12px}.ra2-feedback{margin-top:8px;font-size:12px;color:#34556d}.ra2 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}.ra2-manual{padding:9px 0;margin:0 0 12px;border-bottom:1px solid #e8edf0;font-size:12px}.ra2-manual input{min-width:0;width:100%;flex:1}.ra2-manual .ra2-row{flex-wrap:wrap}.ra2 a{color:#275b80}.ra2 button:focus-visible,.ra2 summary:focus-visible{outline:2px solid #34556d;outline-offset:2px}@container(max-width:370px){.ra2-header{gap:9px}.ra2-portrait{width:70px;height:95px}.ra2-facts>div{flex-direction:column;gap:2px}.ra2-row{flex-wrap:wrap}}
 
+
+/* v2.1: one navigation level; editorial white layout */
+#intranet-authority-reconciliation-body{background:#fff;padding:0 18px 22px}
+.ra21-top{position:sticky;top:0;z-index:5;background:#fff;padding:12px 0 7px;border-bottom:1px solid #e6eaee;margin-bottom:16px}
+.ra21-localname{font-size:15px;font-weight:700;color:#253746;overflow-wrap:anywhere}
+.ra21-nav{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px}
+.ra21-nav button{border:0;border-bottom:2px solid transparent;background:transparent;padding:8px 7px;font-size:12px;color:#596775;font-weight:600;cursor:pointer}
+.ra21-nav button[aria-pressed=true]{color:#173e58;border-bottom-color:#34556d}.ra21-nav .ra21-reconcile{margin-left:auto;border:1px solid #cbd4dc;border-radius:4px;padding:5px 8px;align-self:center;font-size:11px}.ra21-nav .ra21-reconcile[aria-pressed=true]{background:#edf3f7;border-color:#7892a6}
+.ra21-screen[hidden]{display:none!important}.ra21-screen{min-width:0}
+#ra21-status{font-size:12px;color:#35566e;line-height:1.4;overflow-wrap:anywhere}#ra21-status:empty{display:none}
+.ra21-more{margin:12px 0;border-bottom:1px solid #e6eaee;padding:8px 0}.ra21-more>summary{cursor:pointer;font-weight:600;color:#344b5c;font-size:13px}
+.ra21-section{margin:18px 0}.ra21-section h3{margin:0 0 6px}.ra21-action{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #edf0f2}.ra21-action>div:first-child{min-width:0;flex:1}.ra21-action .ra2-btn{white-space:nowrap}.ra21-present{font-size:11px;color:#287451;white-space:nowrap}.ra21-muted{font-size:11px;color:#697784}.ra21-editgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ra21-editgrid label{font-size:11px;color:#586978}.ra21-editgrid input{width:100%;min-width:0;border:1px solid #cbd4dc;padding:6px;border-radius:4px}.ra21-batch{margin-top:12px;padding:12px 0;border-top:1px solid #e1e6eb;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ra21-batch .ra2-btn{font-weight:600}.ra21-note{width:100%;min-height:70px}.ra21-screen .intranet-authority-reconciliation-source-grid{gap:20px}.ra21-screen .intranet-authority-reconciliation-box{border:0;border-top:1px solid #dfe5e9;border-radius:0}.ra21-screen .intranet-authority-reconciliation-box-head,.ra21-screen .intranet-authority-reconciliation-box-body{padding-left:0;padding-right:0}.ra21-screen .ra2-header{padding-bottom:12px}.ra21-screen .ra2-warning{background:#fff;border-left-width:2px}.ra21-screen .ra2-facts>div{padding:7px 0}.ra21-screen .ra2-nav{display:none}
 `;
 
     function instalarEstilos() {
@@ -1603,21 +1615,32 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
                     '<section class="intranet-authority-reconciliation-box"><div class="intranet-authority-reconciliation-box-head"><strong>VIAF</strong></div><div class="intranet-authority-reconciliation-box-body" id="intranet-authority-reconciliation-viaf"><div class="intranet-authority-reconciliation-empty">Aguardando pesquisa.</div></div></section>' +
                 '</div>';
 
-            var html = criarAccordion('search', 'Identificadores e reconciliação', 'Pesquisa Wikidata + VIAF e formas variantes 400', true, pesquisa);
-            if (qid) {
-                html += criarAccordion('graph', 'Painel de Identidade', 'Wikidata · dados estruturados e fontes', true,
-                    '<div id="intranet-authority-reconciliation-graph-area" class="intranet-authority-reconciliation-graph-slot" data-qid="' + escaparAttr(qid) + '"></div>');
-            }
-            html += criarAccordion('validation', 'Validação onomástica', 'Convenções nacionais e linguísticas', true, '<div id="ra2-validation"></div>');
-            html += criarAccordion('works', 'Obras no catálogo', '', false,
-                '<div id="intranet-authority-reconciliation-works"><div class="intranet-authority-reconciliation-empty">A verificar obras ligadas…</div></div>');
-
+            var html = '<div class="ra21-top"><div class="ra21-localname">'+escaparHTML(a.nome || 'Nova autoridade')+'</div><div class="ra2-caption">'+escaparHTML(a.datas || '')+'</div><div class="ra21-nav" aria-label="Áreas de trabalho"><button type="button" data-ra21-view="bio">Identidade</button><button type="button" data-ra21-view="local">UNIMARC</button><button type="button" data-ra21-view="works">Obras <span id="ra21-count"></span></button><button type="button" class="ra21-reconcile" data-ra21-view="search">Reconciliar / rever identidade</button></div><div id="ra21-status" role="status" aria-live="polite"></div></div>';
+            html += '<section class="ra21-screen" data-ra21-screen="search">'+pesquisa+'<details class="ra21-more"><summary>Orientações sobre o nome</summary><div id="ra21-search-validation"></div></details></section>';
+            html += '<section class="ra21-screen" data-ra21-screen="graph" hidden><div id="intranet-authority-reconciliation-graph-area" class="intranet-authority-reconciliation-graph-slot" data-qid="'+escaparAttr(qid || '')+'"></div></section>';
+            html += '<section class="ra21-screen" data-ra21-screen="works" hidden><div id="intranet-authority-reconciliation-works"><div class="intranet-authority-reconciliation-empty">A verificar obras ligadas…</div></div></section>';
             $("#intranet-authority-reconciliation-body").html(html);
             preencherPesquisa(a.nome || "");
             if (STATE.pesquisaPersistente) restaurarEstadoResultadosPesquisa(STATE.pesquisaPersistente);
+            STATE.v2Token=(STATE.v2Token||0)+1; STATE.v2Entity=null; STATE.v2Map={};
             precarregarResumoObras();
+            ra21View(qid?'bio':'search');
             v2RenderValidation(null,{});
-            if (qid && STATE.aberto) carregarGrafoAccordion();
+        }
+
+        function ra21View(view) {
+            var $body=$('#intranet-authority-reconciliation-body'), $area=$('#intranet-authority-reconciliation-graph-area');
+            var q=primeiroQidValido((STATE.authority&&STATE.authority.wikidata)||[]);
+            STATE.ra21View=view;
+            $body.find('[data-ra21-view]').attr('aria-pressed','false').filter('[data-ra21-view="'+view+'"]').attr('aria-pressed','true');
+            $body.find('[data-ra21-screen]').prop('hidden',true).filter('[data-ra21-screen="'+(view==='bio'||view==='local'?'graph':view)+'"]').prop('hidden',false);
+            if(view==='works'){if(STATE.aberto)carregarObrasCatalogo();return;}
+            if(view==='bio'||view==='local'){
+                if(q){if(STATE.aberto)carregarGrafoAccordion();}
+                else if(!$area.find('.ra21-unlinked').length){$area.html('<div class="ra21-unlinked"><h3>Registo local</h3><p class="ra2-caption">Sem ligação Wikidata. Pode consultar ou editar o UNIMARC; para obter propostas externas, comece pela reconciliação.</p><div id="ra2-validation"></div><div class="ra2-local"></div><button type="button" class="ra2-btn" data-ra21-view="search">Reconciliar identidade</button></div>');v2RenderLocal({claims:{}},{},$area);v2RenderValidation(null,{});}
+                $area.find('[data-ra2-pane]').prop('hidden',true).filter('[data-ra2-pane="'+view+'"]').prop('hidden',false);
+                if(view==='local'&&STATE.v2Entity)v2RenderLocal(STATE.v2Entity,STATE.v2Map||{},$area);
+            }
         }
 
         function criarAccordion(id, titulo, subtitulo, aberto, conteudo) {
@@ -1635,7 +1658,7 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
         /* V2: leitura semântica, validação onomástica e enriquecimento assistido.
            A reconciliação e a gravação nativas permanecem independentes. */
         function v2Fields(tag, code) {
-            return $('#authoritytabs').find('[name^="tag_'+tag+'_subfield_'+code+'_"]').filter('input:not([type=hidden]),textarea,select');
+            return $('[name^="tag_'+tag+'_subfield_'+code+'_"]').filter('input:not([type=hidden]),textarea,select').filter(function(){return !$(this).closest('#intranet-authority-reconciliation-root').length;});
         }
         function v2Values(tag, code) { return v2Fields(tag,code).map(function(){return limparTexto($(this).val());}).get().filter(Boolean); }
         function v2Norm(s) { return String(s||'').normalize('NFC').toLocaleLowerCase().replace(/\s+/g,' ').trim(); }
@@ -1697,9 +1720,9 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
             return items;
         }
         function v2RenderValidation(e,map) {
-            var $p=$('#ra2-validation'); if(!$p.length)return; var list=v2Onomastic(e,map||{});
+            var $p=$('#ra2-validation,#ra21-search-validation'); if(!$p.length)return; var list=v2Onomastic(e,map||{});
             var h='<div class="ra2-caption">Validação assistida, não certificação normativa. '+v2Link('https://www.ifla.org/g/cataloguing/names-of-persons/','IFLA · Names of Persons')+'</div>';
-            h+=list.length?list.map(function(x){return '<div class="ra2-warning"><b>'+escaparHTML(x.id)+'</b> '+escaparHTML(x.msg)+(x.proposal?'<p><b>Forma candidata:</b> '+escaparHTML(x.proposal)+'</p>':'')+'</div>';}).join(''):'<p>Não foram detetados avisos pelas regras implementadas. Confirme a forma autorizada nas fontes.</p>';
+            h+=list.length?list.map(function(x){return '<div class="ra2-warning"><b>'+escaparHTML(x.id)+'</b> '+escaparHTML(x.msg)+(x.proposal?'<p><b>Forma candidata:</b> '+escaparHTML(x.proposal)+(x.proposal.split(',').length===2?' '+ra21Button('Preparar 200','candidate',x.proposal):'')+'</p>':'')+'</div>';}).join(''):'<p>Não foram detetados avisos pelas regras implementadas. Confirme a forma autorizada nas fontes.</p>';
             $p.html(h);
         }
         function v2WriteEmpty(tag,code,value) {
@@ -1707,33 +1730,79 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
             var $f=v2Fields(tag,code).filter(function(){return !this.disabled&&!this.readOnly&&!limparTexto($(this).val());}).filter(function(){return tag!=='102'||(this.tagName==='SELECT'&&Array.from(this.options).some(function(o){return o.value===value&&!o.disabled;}));}).first();
             if(!$f.length)return false; $f.val(value).trigger('input').trigger('change'); return String($f.val())===value;
         }
+        // Contextual editing uses explicit native MARC controls; never saves the record.
+        function ra21Editable(tag,code) {return v2Fields(tag,code).filter(function(){return !this.disabled&&!this.readOnly;});}
+        function ra21Status(msg,err){setEstado(msg,err);}
+        function ra21Commit(changes) {
+            if(!changes.length||changes.some(function(c){return !c.el||!document.contains(c.el)||c.el.disabled||c.el.readOnly||String($(c.el).val()||'')!==c.old||(c.el.tagName==='SELECT'&&!Array.from(c.el.options).some(function(o){return o.value===c.value&&!o.disabled;}))||(c.el.maxLength>0&&c.value.length>c.el.maxLength);}))return false;
+            var done=[];
+            try{changes.forEach(function(c){done.push(c);$(c.el).val(c.value).trigger('input').trigger('change');if(String($(c.el).val()||'')!==c.value)throw Error('Valor não confirmado');});}
+            catch(e){done.reverse().forEach(function(c){$(c.el).val(c.old).trigger('input').trigger('change');});return false;}
+            STATE.ra21Undo=changes;return true;
+        }
+        function ra21Change(el,value){return {el:el,old:String($(el).val()||''),value:String(value)};}
+        function ra21CountryOptions(e,map){var out=[];v2Raw(e,'P27').forEach(function(v){if(!v||!v.id)return;var country=map[v.id],label=v2Label(country,v.id);var codes=country?v2Raw(country,'P297').filter(function(c){return /^[A-Z]{2}$/.test(c);}):[];if(!codes.length)out.push({label:label,code:''});codes.forEach(function(code){if(!out.some(function(x){return x.code===code;}))out.push({label:label,code:code});});});return out;}
+        function ra21DateProposal(e){function year(p){var claims=v2Claims(e,p),preferred=claims.filter(function(c){return c.rank==='preferred';});var all=claims.map(function(c){var v=c.mainsnak.datavalue.value;var m=v&&v.precision>=9&&String(v.time||'').match(/^\+(\d{4})-/);return m?m[1]:'';});var unique=Array.from(new Set(all));return unique.length===1&&unique[0]?unique[0]:'';}
+            var b=year('P569'),d=year('P570');if(!b|| (v2Claims(e,'P570').length&&!d)|| (d&&d<b))return '';return b+'-'+d;}
+        function ra21Note(e,map){var occ=v2Raw(e,'P106').map(function(v){return obterLabelEntidade(map[v.id]);}).filter(Boolean),born=v2Raw(e,'P569'),dead=v2Raw(e,'P570'),places=v2Raw(e,'P19').map(function(v){return obterLabelEntidade(map[v.id]);}).filter(Boolean),end=v2Raw(e,'P20').map(function(v){return obterLabelEntidade(map[v.id]);}).filter(Boolean);var parts=[];if(occ.length)parts.push('Atividade: '+occ.join('; ')+'.');if(born.length===1&&born[0].precision>=9)parts.push('Nascimento: '+v2Text(born[0],map)+(places.length===1?' ('+places[0]+')':'')+'.');if(dead.length===1&&dead[0].precision>=9)parts.push('Falecimento: '+v2Text(dead[0],map)+(end.length===1?' ('+end[0]+')':'')+'.');return parts.join(' ');}
+        function ra21Row(label,val,action){return '<div class="ra21-action"><div><div class="ra2-caption">'+escaparHTML(label)+'</div><div>'+escaparHTML(val)+'</div></div>'+ (action||'')+'</div>';}
+        function ra21Button(label,action,value){return '<button type="button" class="ra2-btn" data-ra21-action="'+escaparAttr(action)+'" data-value="'+escaparAttr(value||'')+'">'+escaparHTML(label)+'</button>';}
+        function ra21Present(tag){return '<span class="ra21-present">✓ '+escaparHTML(tag)+'</span>';}
+        function ra21IdRow(source,id){var ids=(STATE.authority&&STATE.authority.ids017||[]).filter(function(x){return v2Norm(x.fonte)===source;});var exists=ids.some(function(x){return v2Norm(x.valor)===v2Norm(id);});var action=exists?ra21Present('017'):ids.length?'<span class="ra21-muted">Rever 017</span>':'<button type="button" class="ra2-btn intranet-authority-reconciliation-apply" data-fonte="'+source+'" data-valor="'+escaparAttr(id)+'">+ 017</button>';return ra21Row(source==='viaf'?'VIAF · Wikidata':'Wikidata',id,action);}
+        function ra21Context(e,map,area){var $p=area.find('.ra21-context');if(!$p.length)return;
+            // Avoid losing a note the cataloguer is editing on routine revalidation.
+            var note=$p.find('.ra21-bio-note').val(),hasDraft=$p.find('.ra21-bio-note').length,open=$p.find('details[open] > summary').map(function(){return $(this).text();}).get();
+            var h='<section class="ra21-section"><h3>Identificação</h3>';
+            var q=primeiroQidValido((STATE.authority&&STATE.authority.wikidata)||[]);if(q)h+=ra21IdRow('wikidata',q);
+            var wdIds=v2Raw(e,'P214').filter(function(v){return /^\d+$/.test(v);});Array.from(new Set(wdIds)).forEach(function(id){h+=ra21IdRow('viaf',id);});(STATE.authority.viaf||[]).forEach(function(x){if(!wdIds.includes(x.valor))h+=ra21Row('VIAF · registo local',x.valor,ra21Present('017'));});
+            ra21CountryOptions(e,map).forEach(function(x){var exists=v2Values('102','a').includes(x.code),allowed=ra21Editable('102','a').filter('select').toArray().some(function(el){return Array.from(el.options).some(function(o){return o.value===x.code&&!o.disabled;});});h+=ra21Row('Nacionalidade · Wikidata',x.label+(x.code?' · '+x.code:''),exists&&x.code?ra21Present('102'):x.code&&allowed?ra21Button('+ 102','country',x.code):'<span class="ra21-muted">Revisão manual</span>');});
+            var date=ra21DateProposal(e),local=v2Values('200','f')[0]||'';if(date)h+=ra21Row('Datas · Wikidata'+(date.endsWith('-')?' (falecimento não confirmado)':''),date,local===date?ra21Present('200$f'):ra21Editable('200','f').length===1?ra21Button(local?'Rever 200$f':'+ 200$f','date',date):'<span class="ra21-muted">Subcampo indisponível</span>');
+            [['P569','Nascimento'],['P570','Falecimento'],['P19','Local de nascimento'],['P20','Local de falecimento'],['P106','Ocupação']].forEach(function(pair){var vals=v2Claims(e,pair[0]).map(function(c){return v2Snak(c.mainsnak,map);}).filter(Boolean);if(vals.length)h+=ra21Row(pair[1]+' · Wikidata',Array.from(new Set(vals)).join(' · '));});
+            var warnings=v2Onomastic(e,map);if(warnings.length)h+='<div class="ra2-warning">'+warnings.length+' orientação(ões) de validação. <button type="button" class="ra2-btn" data-ra21-view="local">Rever UNIMARC</button></div>';
+            h+='</section>';
+            var bio=ra21Note(e,map);if(bio){h+='<section class="ra21-section"><h3>Nota biográfica</h3><div class="ra2-caption">Wikidata · proposta editável</div><textarea class="ra21-bio-note" rows="3" aria-label="Proposta de nota biográfica">'+escaparHTML(hasDraft?note:bio)+'</textarea>'+ra21Button('+ 340','bio')+'</section>';}
+            var aliases=Array.from(new Set(obterAliases(e).concat(v2Raw(e,'P742').filter(function(v){return typeof v==='string';}))));var existing=obterFormas400Existentes();var natural=STATE.authority&&STATE.authority.nome||'';
+            aliases=aliases.filter(function(v){return v2Norm(v)!==v2Norm(natural);});if(aliases.length)h+='<details class="ra21-more"><summary>Formas alternativas · '+aliases.length+'</summary>'+aliases.map(function(v){return ra21Row('Wikidata · confirmar a mesma identidade',v,existing[normalizarForma400Comparacao(v)]?ra21Present('400'):ra21Button('+ 400','variant',v));}).join('')+'</details>';
+            $p.html(h);$p.find('details').each(function(){if(open.includes($(this).children('summary').text()))this.open=true;});
+        }
         function v2RenderLocal(e,map,area) {
             var $p=area.find('.ra2-local');if(!$p.length)return;
-            var h='<h3>Registo local · UNIMARC</h3><div class="ra2-facts">'; ['017','102','200','300','330','340','400','500','942'].forEach(function(t){var vals=[];$('#authoritytabs [name^="tag_'+t+'_subfield_"]').filter('input:not([type=hidden]),textarea,select').each(function(){var v=limparTexto($(this).val()),m=this.name.match(/_subfield_([^_]+)_/);if(v&&m)vals.push('$'+m[1]+' '+v);});if(vals.length)h+='<div><b>'+t+'</b><span>'+escaparHTML(vals.join(' · '))+'</span></div>';}); h+='</div>';
-            var countries=v2Raw(e,'P27');h+='<h3>Propostas · 102</h3>';
-            countries.forEach(function(v){var country=map[v.id],codes=country?v2Raw(country,'P297'):[];var label=v2Label(country,v.id); if(!codes.length){h+='<p>'+escaparHTML(label)+' · Código não resolvido; validar manualmente.</p>';return;}codes.forEach(function(code){if(!/^[A-Z]{2}$/.test(code))return;var exists=v2Values('102','a').includes(code);var allowed=v2Fields('102','a').filter('select').find('option').toArray().some(function(o){return o.value===code&&!o.disabled;});h+='<div class="ra2-row"><span>'+escaparHTML(label+' · '+code)+'</span>'+(exists?'<small>Registado</small>':allowed?'<button type="button" class="ra2-btn ra2-country" data-code="'+escaparAttr(code)+'">Incorporar 102</button>':'<small>Não consta da lista COUNTRY</small>')+'</div>';});});
-            if(!countries.length)h+='<p>Sem nacionalidade declarada.</p>';
-            var born=v2Raw(e,'P569'),dead=v2Raw(e,'P570'),occ=v2Raw(e,'P106').map(function(v){return obterLabelEntidade(map[v.id]);}).filter(Boolean),places=v2Raw(e,'P19').map(function(v){return obterLabelEntidade(map[v.id]);}).filter(Boolean);
-            var bio=[];if(occ.length)bio.push('Atividade: '+occ.join('; ')+'.');if(born.length===1&&born[0].precision>=9)bio.push('Nascimento: '+v2Text(born[0],map)+(places.length===1?' ('+places[0]+')':'')+'.');if(dead.length===1&&dead[0].precision>=9)bio.push('Falecimento: '+v2Text(dead[0],map)+'.');
-            h+='<h3>Proposta de nota · 340$a</h3><div class="ra2-caption">Redação editável a partir de declarações Wikidata. Verificar fontes, datas e adequação antes de incorporar. Não é criada automaticamente uma nota 810.</div><textarea class="ra2-note" rows="4">'+escaparHTML(bio.join(' '))+'</textarea><button type="button" class="ra2-btn ra2-bio">Incorporar num 340$a vazio</button><h3>200 / 300 / 330 / 400 / 500</h3><p class="ra2-caption">Consultar as formas, datas e relações em Identidade e Dados. A redação das notas, a escolha de pontos de acesso e a ligação a outra autoridade exigem revisão. As variantes 400 continuam disponíveis na pesquisa de reconciliação.</p><div class="ra2-feedback" role="status"></div>';
-            $p.html(h);
+            var prev={},open=$p.find('details[open] > summary').map(function(){return $(this).text();}).get(),checked=$p.find('[data-ra21-batch]:checked').map(function(){return this.getAttribute('data-ra21-batch')+'|'+this.value;}).get();$p.find('[data-ra21-draft]').each(function(){prev[this.getAttribute('data-ra21-draft')]=this.value;});var h='<h3>Registo local</h3><div class="ra2-facts">';
+            ['017','102','200','300','330','340','400','500','942'].forEach(function(t){var vals=[]; $('[name^="tag_'+t+'_subfield_"]').filter('input:not([type=hidden]),textarea,select').each(function(){var v=limparTexto($(this).val()),m=this.name.match(/_subfield_([^_]+)_/);if(v&&m)vals.push('$'+m[1]+' '+v);});h+='<div><b>'+t+'</b><span>'+escaparHTML(vals.join(' · ')||'Não preenchido')+'</span></div>';});h+='</div>';
+            h+='<section class="ra21-section"><h3>Preenchimento seletivo</h3><p class="ra2-caption">Apenas campos vazios nesta operação. Os identificadores e as correções são confirmados individualmente.</p>';
+            var options=ra21CountryOptions(e,map).filter(function(x){return x.code&&!v2Values('102','a').includes(x.code)&&ra21Editable('102','a').filter('select').toArray().some(function(el){return !$(el).val()&&Array.from(el.options).some(function(o){return o.value===x.code&&!o.disabled;});});});
+            options.forEach(function(x){h+='<label class="ra21-action"><span>102$a · '+escaparHTML(x.label+' ('+x.code+')')+'</span><input type="checkbox" data-ra21-batch="country" value="'+escaparAttr(x.code)+'"></label>';});
+            var date=ra21DateProposal(e);if(date&&ra21Editable('200','f').length===1&&!v2Values('200','f').length)h+='<label class="ra21-action"><span>200$f · '+escaparHTML(date)+'</span><input type="checkbox" data-ra21-batch="date" value="'+escaparAttr(date)+'"></label>';
+            var note=ra21Note(e,map);if(note&&ra21Editable('340','a').toArray().some(function(el){return !limparTexto($(el).val());}))h+='<label class="ra21-action"><span>340$a · nota biográfica</span><input type="checkbox" data-ra21-batch="bio"></label><textarea class="ra21-note" data-ra21-draft="batchbio" aria-label="Nota biográfica a incorporar">'+escaparHTML(prev.batchbio===undefined?note:prev.batchbio)+'</textarea>';
+            h+='<div class="ra21-batch">'+ra21Button('Preencher selecionados','batch')+ra21Button('Revalidar','validate')+ra21Button('Anular última edição assistida','undo')+'</div></section>';
+            var a=v2Values('200','a')[0]||'',b=v2Values('200','b')[0]||'';
+            h+='<details class="ra21-more"><summary>Rever forma autorizada · 200</summary><p class="ra2-caption">Confirme a forma consagrada e o indicador. As propostas onomásticas não são aplicadas automaticamente.</p><div class="ra21-editgrid"><label>$a<input data-ra21-draft="a" value="'+escaparAttr(prev.a===undefined?a:prev.a)+'"></label><label>$b<input data-ra21-draft="b" value="'+escaparAttr(prev.b===undefined?b:prev.b)+'"></label></div><label>Indicador 2 <select data-ra21-draft="ind"><option value="">Manter</option><option value="1">1 · apelido</option><option value="0">0 · nome próprio / ordem direta</option></select></label> '+ra21Button('Corrigir 200','name')+'</details>';
+            ['300','330'].forEach(function(t){h+='<details class="ra21-more"><summary>'+t+(t==='300'?' · Nota informativa':' · Nota de aplicação')+'</summary><p class="ra2-caption">Redação manual, com base nas fontes consultadas.</p><textarea class="ra21-note" data-ra21-draft="'+t+'" aria-label="Nota '+t+'">'+escaparHTML(prev[t]||'')+'</textarea>'+ra21Button('+ '+t,'note',t)+'</details>';});
+            h+='<details class="ra21-more"><summary>500 · Autoridades relacionadas</summary><p class="ra2-caption">Estabeleça a ligação no controlo nativo do Koha, após confirmar que se trata de outra autoridade. Não são criadas relações automaticamente.</p>'+ra21Button('Ir para campo 500','related')+'</details><p class="ra2-caption">942 reservado ao Koha. Guarde o registo através do botão nativo.</p>';
+            $p.html(h);if(prev.ind!==undefined)$p.find('[data-ra21-draft="ind"]').val(prev.ind);$p.find('details').each(function(){if(open.includes($(this).children('summary').text()))this.open=true;});$p.find('[data-ra21-batch]').each(function(){this.checked=checked.includes(this.getAttribute('data-ra21-batch')+'|'+this.value);});
         }
+        function ra21Refresh(){atualizarAuthorityState();atualizarResumoLateral();$('.ra21-localname').text(STATE.authority.nome||'Nova autoridade');var e=STATE.v2Entity,map=STATE.v2Map||{},$area=$('#intranet-authority-reconciliation-graph-area');if(e&&STATE.qidAtual===primeiroQidValido(STATE.authority.wikidata||[])){ra21Context(e,map,$area);v2RenderLocal(e,map,$area);}else if($area.find('.ra21-unlinked').length)v2RenderLocal({claims:{}},{},$area);v2RenderValidation(e||null,map);}
+        function ra21ViafHtml(d){var h='';function get(x){if(!x)return [];if(Array.isArray(x))return x.flatMap(get);if(typeof x==='string')return [x];if(typeof x.text==='string')return [x.text];if(x.data)return get(x.data);return [];}
+            var headings=Array.from(new Set(get(d&&d.mainHeadings)));if(headings.length)h+='<h3>Formas autorizadas · VIAF</h3>'+headings.map(function(v){return '<div class="ra21-action">'+escaparHTML(v)+'</div>';}).join('');
+            var variant=(d&&d.x400s&&d.x400s.x400)||[],vs=[];if(!Array.isArray(variant))variant=[variant];variant.forEach(function(x){var f=x&&x.datafield&&x.datafield.subfield;if(!f)return;if(!Array.isArray(f))f=[f];var name=f.filter(function(y){return y&&['a','b'].includes(y['@code']||y.code);}).map(function(y){return y['#text']||y.text||'';}).filter(Boolean).join(' ');if(name)vs.push(name);});Array.from(new Set(vs)).forEach(function(v){h+=ra21Row('Variante · VIAF',v,ra21Button('+ 400','variant',v));});
+            ['birthDate','deathDate','nationalityOfEntity'].forEach(function(k){var a=get(d&&d[k]);if(a.length)h+=ra21Row(({birthDate:'Nascimento',deathDate:'Falecimento',nationalityOfEntity:'Nacionalidade'})[k]+' · VIAF',a.join(' · '));});return h||'<p class="ra2-caption">Não foram identificadas formas estruturadas neste retorno.</p>';}
         function renderFichaAutoridade(entidade,qid) {
             var $area=$('#intranet-authority-reconciliation-graph-area'); if(!$area.length||String($area.attr('data-qid'))!==qid)return;
             STATE.entidadeAtual=entidade;STATE.qidAtual=qid;var token=(STATE.v2Token||0)+1;STATE.v2Token=token;
             var label=obterLabelEntidade(entidade)||qid, img=obterImagemWikidata(entidade), claims=entidade.claims||{};
             var h='<article class="ra2"><header class="ra2-header">'+(img?'<a href="https://commons.wikimedia.org/wiki/File:'+img.split('/').pop().split('?')[0]+'" target="_blank" rel="noopener noreferrer"><img class="ra2-portrait" src="'+escaparAttr(img)+'" alt="'+escaparAttr(label)+'" loading="lazy"></a>':'<div class="ra2-portrait ra2-placeholder">Sem retrato</div>')+'<div><div class="ra2-kicker">IDENTIDADE · WIKIDATA</div><h2>'+escaparHTML(label)+'</h2><p>'+escaparHTML(obterDescricaoEntidade(entidade))+'</p>'+v2Link('https://www.wikidata.org/wiki/'+qid,qid)+' <span class="ra2-caption">· ligação no formulário (não implica validação documental)</span></div></header>';
-            h+='<nav class="ra2-nav" aria-label="Ficha de identidade">'+[['bio','Identidade'],['local','UNIMARC'],['ids','Fontes'],['data','Dados']].map(function(t,i){return '<button type="button" data-ra2-tab="'+t[0]+'" aria-pressed="'+(!i)+'">'+t[1]+'</button>';}).join('')+'</nav><div class="ra2-pane ra2-bio-pane" data-ra2-pane="bio">A resolver dados…</div><div class="ra2-pane ra2-local" data-ra2-pane="local" hidden></div><div class="ra2-pane ra2-ids" data-ra2-pane="ids" hidden></div><div class="ra2-pane ra2-data" data-ra2-pane="data" hidden></div></article>';
-            $area.html(h); var map={}; var ids=v2Collect(entidade);var countries=v2Raw(entidade,'P27').map(function(v){return v.id;}).filter(Boolean);var props=Object.keys(claims);
+            h+='<div class="ra2-pane" data-ra2-pane="bio"><div class="ra21-context"></div><div class="ra2-bio-pane">A resolver dados…</div><details class="ra21-more"><summary>Identificadores e fontes</summary><div class="ra2-ids"></div></details><details class="ra21-more"><summary>Todas as propriedades Wikidata</summary><div class="ra2-data"></div></details></div><div class="ra2-pane" data-ra2-pane="local" hidden><div id="ra2-validation"></div><div class="ra2-local"></div></div></article>';
+
+            $area.html(h); $area.find("[data-ra2-pane]").prop("hidden",true).filter('[data-ra2-pane="'+(STATE.ra21View==='local'?'local':'bio')+'"]').prop("hidden",false); var map={}; var ids=v2Collect(entidade);var countries=v2Raw(entidade,'P27').map(function(v){return v.id;}).filter(Boolean);var props=Object.keys(claims);
             function live(){return STATE.v2Token===token&&$area[0]=== $('#intranet-authority-reconciliation-graph-area')[0]&&String($area.attr('data-qid'))===qid;}
             v2Fetch(ids,'labels',function(labels,failed){if(!live())return;Object.assign(map,labels);
                 v2Fetch(Array.from(new Set(countries.concat(props.filter(function(p){return (claims[p]||[]).some(function(c){return c.mainsnak&&c.mainsnak.datatype==='external-id';});})))),'labels|claims',function(extra,fail2){if(!live())return;Object.assign(map,extra);STATE.v2Map=map;STATE.v2Entity=entidade;
                     var groups=[['Identidade',['P1477','P1559','P735','P734','P1950','P742','P1449','P569','P19','P570','P20','P119','P27','P103','P1412']],['Atividade e formação',['P106','P101','P136','P135','P69','P512','P108','P39','P1416','P463','P2031','P2032']],['Produção e património',['P800','P166','P737','P485','P856','P373']]];
-                    var bio='';groups.forEach(function(g){var rows='';g[1].forEach(function(p){var vals=v2Claims(entidade,p);if(vals.length)rows+='<div><b>'+escaparHTML(v2Label(map[p],p))+'</b><span>'+vals.map(function(c){return escaparHTML(v2Snak(c.mainsnak,map));}).join(' · ')+'</span></div>';});if(rows)bio+='<h3>'+g[0]+'</h3><div class="ra2-facts">'+rows+'</div>';});
-                    var aliases=Object.entries(entidade.aliases||{}).flatMap(function(pair){return pair[1].map(function(a){return a.value+' ['+pair[0]+']';});});if(aliases.length)bio+='<h3>Formas alternativas</h3><p>'+escaparHTML(aliases.join(' · '))+'</p>';
+                    var bio='';groups.forEach(function(g){var rows='';g[1].forEach(function(p){var vals=v2Claims(entidade,p);if(vals.length)rows+='<div><b>'+escaparHTML(v2Label(map[p],p))+'</b><span>'+vals.map(function(c){return escaparHTML(v2Snak(c.mainsnak,map));}).join(' · ')+'</span></div>';});if(rows)bio+='<details class="ra21-more"><summary>'+g[0]+'</summary><div class="ra2-facts">'+rows+'</div></details>';});
+                    var aliases=Object.entries(entidade.aliases||{}).flatMap(function(pair){return pair[1].map(function(a){return a.value+' ['+pair[0]+']';});});if(aliases.length)bio+='<details class="ra21-more"><summary>Outras formas do nome e línguas</summary><p>'+escaparHTML(aliases.join(' · '))+'</p></details>';
                     var wiki=obterWikipediaReferenciaDaEntidade(entidade);if(wiki)bio+='<p>'+v2Link(wiki.url,'Biografia na Wikipedia ('+wiki.lang+')')+'</p>';
                     if(failed||fail2)bio+='<p class="ra2-warning">Resolução parcial de designações. Alguns códigos permanecem sem rótulo.</p>';
-                    $area.find('.ra2-bio-pane').html(bio||'<p>Sem dados biográficos disponíveis.</p>');v2RenderLocal(entidade,map,$area);v2RenderValidation(entidade,map);
+                    $area.find('.ra2-bio-pane').html(bio||'<p>Sem dados biográficos disponíveis.</p>');ra21Context(entidade,map,$area);v2RenderLocal(entidade,map,$area);v2RenderValidation(entidade,map);
                     var external='<h3>Identificadores externos</h3><p class="ra2-caption">Apenas Wikidata e VIAF podem ser escritos no 017.</p>'+v2Link('https://www.wikidata.org/wiki/'+qid,'Wikidata · '+qid);
                     props.forEach(function(p){(claims[p]||[]).forEach(function(c){if(!c.mainsnak||c.mainsnak.datatype!=='external-id'||c.mainsnak.snaktype!=='value')return;var value=v2Snak(c.mainsnak,map),fmt=map[p]?v2Raw(map[p],'P1630')[0]:null;var url=typeof fmt==='string'?fmt.replace(/\$1/g,encodeURIComponent(value)):'';external+='<div class="ra2-row"><span><b>'+escaparHTML(v2Label(map[p],p))+'</b><br>'+(url?v2Link(url,value):escaparHTML(value)+' · '+v2Link('https://www.wikidata.org/wiki/Property:'+p,p))+(c.rank==='deprecated'?' · desaconselhado':'')+'</span>'+(p==='P214'&&c.rank!=='deprecated'&&/^\d+$/.test(value)?'<button type="button" class="ra2-btn intranet-authority-reconciliation-apply" data-fonte="viaf" data-valor="'+escaparAttr(value)+'">Aplicar 017</button>':'')+'</div>';});});
                     var localV=(STATE.authority&&STATE.authority.viaf||[]).map(function(x){return x.valor;}), wdV=v2Raw(entidade,'P214');if(localV.length&&wdV.length&&!localV.some(function(v){return wdV.includes(v);}))external+='<div class="ra2-warning">O VIAF registado no Koha diverge do Wikidata. Confirmar a identidade antes de proceder à reconciliação.</div>';external+='<h3>VIAF · registo agregado</h3><button type="button" class="ra2-btn ra2-viaf">Consultar dados VIAF</button><div class="ra2-viaf-result"></div>';$area.find('.ra2-ids').html(external);
@@ -1745,11 +1814,36 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
             });
         }
         function v2Bind(){
-            $(document).on('click.ra2','#ra2-manual-apply',function(){aplicarNoCampo017($('#ra2-manual-id').val(),$('#ra2-manual-source').val());}).on('click.ra2','[data-ra2-tab]',function(){var key=$(this).attr('data-ra2-tab'),$r=$(this).closest('.ra2');$r.find('[data-ra2-tab]').attr('aria-pressed','false');$(this).attr('aria-pressed','true');$r.find('[data-ra2-pane]').prop('hidden',true).filter('[data-ra2-pane="'+key+'"]').prop('hidden',false);if(key==='local'&&STATE.v2Entity)v2RenderLocal(STATE.v2Entity,STATE.v2Map||{},$r);})
+            $(document).on('click.ra2','#ra2-manual-apply',function(){aplicarNoCampo017($('#ra2-manual-id').val(),$('#ra2-manual-source').val());})
+            .on('click.ra2','[data-ra21-view]',function(){ra21View($(this).attr('data-ra21-view'));})
             .on('input.ra2','.ra2-filter',function(){var q=v2Norm(this.value);$(this).siblings('.ra2-property').each(function(){$(this).toggle(v2Norm(this.textContent).includes(q));});})
-            .on('click.ra2','.ra2-country,.ra2-bio',function(){var $r=$(this).closest('.ra2'),isCountry=$(this).hasClass('ra2-country'),tag=isCountry?'102':'340',v=isCountry?$(this).attr('data-code'):limparTexto($r.find('.ra2-note').val());if(!v)return;if(isCountry&&v2Values('102','a').includes(v))return;if(!window.confirm('Incorporar no '+tag+'$a vazio? A gravação será feita no Koha.'))return;var ok=v2WriteEmpty(tag,'a',v);if(ok){atualizarAuthorityState();v2RenderLocal(STATE.v2Entity,STATE.v2Map||{},$r);v2RenderValidation(STATE.v2Entity,STATE.v2Map||{});} $r.find('.ra2-feedback').text(ok?'Valor confirmado no formulário. Falta guardar no Koha.':'Não existe subcampo vazio e compatível. Crie uma ocorrência pelo controlo nativo; nenhum valor existente foi substituído.');})
-            .on('click.ra2','.ra2-viaf',function(){var $out=$(this).siblings('.ra2-viaf-result'),local=(STATE.authority&&STATE.authority.viaf||[]).map(function(v){return v.valor;}),wd=STATE.v2Entity?v2Raw(STATE.v2Entity,'P214'):[],ids=Array.from(new Set(local.concat(wd))).filter(function(v){return /^\d+$/.test(v);});if(!ids.length){$out.text('Sem identificador VIAF. Utilize a reconciliação.');return;} if(ids.length>1){$out.html('<p>Existem identificadores divergentes. Confirmar nas fontes:</p>'+ids.map(function(id){return '<p>'+v2Link('https://viaf.org/viaf/'+id,id)+'</p>';}).join(''));return;}var id=ids[0];$out.text('A consultar VIAF…');var req=$.ajax({url:'https://viaf.org/viaf/'+id+'/viaf.json',dataType:'json',timeout:CONFIG.timeout}).done(function(d){var h='<p>'+v2Link('https://viaf.org/viaf/'+id,'VIAF '+id)+'</p>';['mainHeadings','x400s','x500s','birthDate','deathDate','nationalityOfEntity'].forEach(function(k){if(d&&d[k])h+='<details><summary>'+escaparHTML(k)+'</summary><pre>'+escaparHTML(JSON.stringify(d[k],null,2))+'</pre></details>';});$out.html(h+'<p class="ra2-caption">Dados do agregado; verificar os registos de origem.</p>');}).fail(function(){$out.html('<p>Consulta direta indisponível (rede/CORS). '+v2Link('https://viaf.org/viaf/'+id,'Abrir registo VIAF')+'</p>');});registarPedido(req);})
-            .on('input.ra2 change.ra2','#authoritytabs input,#authoritytabs select,#authoritytabs textarea',debounce(function(){if(!STATE.aberto)return;atualizarAuthorityState();var q=primeiroQidValido(STATE.authority.wikidata||[]),$area=$('#intranet-authority-reconciliation-graph-area');if(!$area.length&&q){garantirControloGrafo(q);return;}if($area.length&&String($area.attr('data-qid'))!==String(q)){STATE.v2Token=(STATE.v2Token||0)+1;STATE.v2Entity=null;STATE.v2Map={};STATE.entidadeAtual=null;STATE.qidAtual=q||'';$area.empty().attr('data-qid',q||'');if(q&&$area.closest('.intranet-authority-reconciliation-accordion').hasClass('is-open'))carregarGrafoAccordion();else if(!q)$area.html('<p>Sem ligação Wikidata no formulário.</p>');}v2RenderValidation(STATE.v2Entity||null,STATE.v2Map||{});},250));
+            .on('click.ra2','[data-ra21-action]',function(){
+                var action=$(this).attr('data-ra21-action'),val=$(this).attr('data-value')||'', $area=$('#intranet-authority-reconciliation-graph-area'),$local=$area.find('.ra2-local'),changes=[],used=new Set();
+                atualizarAuthorityState();
+                function draft(k){return String($local.find('[data-ra21-draft="'+k+'"]').val()||'').trim();}
+                function empty(tag,code,value){if(!value)return false;var el=ra21Editable(tag,code).filter(function(){return !used.has(this)&&!limparTexto($(this).val())&&(tag!=='102'||(this.tagName==='SELECT'&&Array.from(this.options).some(function(o){return o.value===value&&!o.disabled;})));})[0];if(!el)return false;used.add(el);changes.push(ra21Change(el,value));return true;}
+                function single(tag,code,value){var els=ra21Editable(tag,code);if(els.length!==1)return false;changes.push(ra21Change(els[0],value));return true;}
+                function fail(msg){ra21Status(msg||'Não existe um subcampo vazio e compatível. Nenhum valor foi substituído.',true);}
+                if(action==='candidate'){var parts=val.split(',');if(parts.length!==2)return;ra21View('local');var $l=$('#intranet-authority-reconciliation-graph-area .ra2-local');$l.find('[data-ra21-draft="a"]').val(parts[0].trim()).closest('details').prop('open',true);$l.find('[data-ra21-draft="b"]').val(parts[1].trim());$l.find('[data-ra21-draft="ind"]').val('1');ra21Status('Proposta preparada. Confirme a forma consagrada antes de corrigir o 200.');return;}
+                if(action==='validate'){ra21Refresh();ra21Status('Registo revalidado pelas regras implementadas.');return;}
+                if(action==='undo'){var undo=STATE.ra21Undo;if(!undo||!undo.length||undo.some(function(c){return !document.contains(c.el)||String($(c.el).val()||'')!==c.value;})){fail('Não existe uma edição assistida reversível, ou o formulário foi alterado entretanto.');return;}if(!window.confirm('Anular a última edição assistida?'))return;var back=undo.map(function(c){return {el:c.el,old:c.value,value:c.old};});if(ra21Commit(back)){STATE.ra21Undo=null;ra21Refresh();ra21Status('Última edição assistida anulada.');}else fail();return;}
+                if(action==='related'){var $f=v2Fields('500','a').first();if(!$f.length){fail('500$a indisponível na folha de recolha.');return;}var $root=encontrarRaizesCampoMarc('500')[0];fecharPainel();if($root&&$root.length)$root[0].scrollIntoView({block:'center'});$f.trigger('focus');return;}
+                if(action==='variant'){if(!STATE.v2Entity||STATE.qidAtual!==primeiroQidValido(STATE.authority.wikidata||[])){fail('Identidade alterada. Volte à reconciliação.');return;}var suggested=decomporVariantePara400(val)||{},a=window.prompt('400$a · elemento de entrada (verifique a forma e a identidade):',suggested.a||'');if(a===null||!a.trim())return;var b=window.prompt('400$b · outra parte do nome (pode ficar vazio):',suggested.b||'');if(b===null)return;var ind=window.prompt('Segundo indicador: 1 = apelido; 0 = nome próprio / ordem direta',b.trim()?'1':'0');if(!['0','1'].includes(ind))return;aplicarVariante400(val,{a:a.trim(),b:b.trim(),ind:ind});return;}
+                if(['country','date','bio','batch'].includes(action)&&(!STATE.v2Entity||STATE.qidAtual!==primeiroQidValido(STATE.authority.wikidata||[]))){fail('Identidade alterada ou ainda não confirmada. Volte à reconciliação.');return;}
+                if(action==='country'){if(v2Values('102','a').includes(val)){ra21Refresh();return;}if(!empty('102','a',val)){fail('Não existe 102$a vazio para este país. Utilize a repetição nativa do subcampo, se necessário.');return;}}
+                if(action==='date'){if(!single('200','f',val)){fail('200$f indisponível ou ambíguo.');return;}}
+                if(action==='bio'){var note=String($area.find('.ra21-bio-note').val()||'').trim();if(!empty('340','a',note)){fail();return;}}
+                if(action==='note'){if(!['300','330'].includes(val)||!empty(val,'a',draft(val))){fail();return;}}
+                if(action==='name'){var a=draft('a'),b=draft('b'),ind=draft('ind');if(!a||!single('200','a',a)||(!single('200','b',b)&&(b||v2Fields('200','b').length))){fail('200$a/$b indisponível ou ambíguo.');return;}if(ind){var $i=$('[name^="tag_200_indicator2_"]').filter('input:not([type=hidden]),select').filter(function(){return !this.disabled&&!this.readOnly;});if(!['0','1'].includes(ind)||$i.length!==1){fail('Indicador 2 indisponível ou ambíguo.');return;}changes.push(ra21Change($i[0],ind));}}
+                if(action==='batch'){var ok=true;$local.find('[data-ra21-batch]:checked').each(function(){var kind=this.getAttribute('data-ra21-batch'),v=this.value;if(kind==='country')ok=empty('102','a',v)&&ok;else if(kind==='date')ok=empty('200','f',v)&&ok;else if(kind==='bio')ok=empty('340','a',draft('batchbio'))&&ok;});if(!ok){fail('Uma ou mais propostas não têm subcampo vazio disponível. Nenhuma alteração efetuada.');return;}}
+                changes=changes.filter(function(c){return c.old!==c.value;});if(!changes.length){ra21Status('Não há alterações selecionadas.');return;}
+                var preview=changes.map(function(c){var name=(c.el.name||'').match(/tag_(\d+)_subfield_([^_]+)/);return (name?name[1]+'$'+name[2]:'Indicador')+': '+(c.old||'[vazio]')+' → '+(c.value||'[vazio]');}).join('\n');
+                if(!window.confirm('Confirmar edição do formulário Koha?\n\n'+preview+'\n\nO registo não será gravado automaticamente.'))return;
+                if(!ra21Commit(changes)){fail('A escrita não foi confirmada. Alterações revertidas sempre que possível.');return;}ra21Refresh();ra21Status('Alterações incorporadas e revalidadas. Falta guardar no Koha.');
+            })
+            .on('input.ra2 change.ra2','[name^="tag_"]',debounce(function(){if(!STATE.aberto||$(this).closest('#intranet-authority-reconciliation-root').length)return;atualizarAuthorityState();var q=primeiroQidValido(STATE.authority.wikidata||[]),$area=$('#intranet-authority-reconciliation-graph-area');if(String($area.attr('data-qid')||'')!==String(q||'')){STATE.v2Token=(STATE.v2Token||0)+1;STATE.v2Entity=null;STATE.v2Map={};STATE.entidadeAtual=null;STATE.qidAtual=q||'';$area.empty().attr('data-qid',q||'');if(q)garantirControloGrafo(q);else if(STATE.ra21View==='bio'||STATE.ra21View==='local')ra21View(STATE.ra21View);}ra21Refresh();},250))
+            .on('click.ra2','.ra2-viaf',function(){var $out=$(this).siblings('.ra2-viaf-result'),local=(STATE.authority&&STATE.authority.viaf||[]).map(function(v){return v.valor;}),wd=STATE.v2Entity?v2Raw(STATE.v2Entity,'P214'):[],ids=Array.from(new Set(local.concat(wd))).filter(function(v){return /^\d+$/.test(v);});if(!ids.length){$out.text('Sem identificador VIAF. Utilize a reconciliação.');return;} if(ids.length>1){$out.html('<p>Existem identificadores divergentes. Confirmar nas fontes:</p>'+ids.map(function(id){return '<p>'+v2Link('https://viaf.org/viaf/'+id,id)+'</p>';}).join(''));return;}var id=ids[0];$out.text('A consultar VIAF…');var req=$.ajax({url:'https://viaf.org/viaf/'+id+'/viaf.json',dataType:'json',timeout:CONFIG.timeout}).done(function(d){var h='<p>'+v2Link('https://viaf.org/viaf/'+id,'VIAF '+id)+'</p>';h+=ra21ViafHtml(d);$out.html(h+'<p class="ra2-caption">Dados do agregado; verificar os registos de origem.</p>');}).fail(function(){$out.html('<p>Consulta direta indisponível (rede/CORS). '+v2Link('https://viaf.org/viaf/'+id,'Abrir registo VIAF')+'</p>');});registarPedido(req);})
+            ;
         }
 
         function obterFicheiroImagemWikidata(entidade) {
@@ -2046,22 +2140,23 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
         function escrever400(campo, dados) {
             if (!campo || !campo.campoA || !campo.campoA.length || !dados) return false;
             if(dados.b && (!campo.campoB || !campo.campoB.length)) return false;
-            campo.bloco.find('input[name^="tag_400_indicator2_"]').val(dados.b?"1": "0").trigger("change");
+            campo.bloco.find('input[name^="tag_400_indicator2_"]').val(dados.ind || (dados.b?"1": "0")).trigger("change");
             campo.campoA.val(dados.a).trigger("input").trigger("change");
             if (campo.campoB && campo.campoB.length) campo.campoB.val(dados.b || "").trigger("input").trigger("change");
             return limparTexto(campo.campoA.val()) === dados.a && (!dados.b || (campo.campoB.length && limparTexto(campo.campoB.val()) === dados.b));
         }
 
-        function aplicarVariante400(forma) {
-            var dados = decomporVariantePara400(forma);
+        function aplicarVariante400(forma, dadosRevistos) {
+            atualizarAuthorityState();
+            var dados = dadosRevistos || decomporVariantePara400(forma);
             if (!dados) { setEstado("A forma variante não pode ser decomposta com segurança para 400$a/400$b.", true); return; }
-            if (obterFormas400Existentes()[normalizarForma400Comparacao(forma)] || (v2Norm(dados.a)===v2Norm(STATE.authority.nomeA)&&v2Norm(dados.b)===v2Norm(STATE.authority.nomeB))) { setEstado("Forma já existente ou igual ao 200.",true);return; }
+            if (obterFormas400Existentes()[normalizarForma400Comparacao(dados.a+(dados.b?", "+dados.b:""))] || (v2Norm(dados.a)===v2Norm(STATE.authority.nomeA)&&v2Norm(dados.b)===v2Norm(STATE.authority.nomeB))) { setEstado("Forma já existente ou igual ao 200.",true);return; }
             if (!window.confirm("Confirmar variante 400: $a " + dados.a + " $b " + dados.b + "? Verifique que não corresponde a outra identidade.")) return;
             var livre = encontrar400Livre();
             function concluir(campo) {
                 if (!campo) { setEstado("Não foi possível criar/localizar um campo 400 livre.", true); return; }
                 if (!escrever400(campo,dados)) { setEstado("Não foi possível preencher o campo 400.", true); return; }
-                atualizarAuthorityState(); v2RenderValidation(STATE.v2Entity||null,STATE.v2Map||{});
+                atualizarAuthorityState(); ra21Refresh();
                 setEstado("Forma variante aplicada no 400: " + forma + ".");
             }
             if (livre) { concluir(livre); return; }
@@ -3356,6 +3451,7 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
         function atualizarTituloObras(total, estado) {
             var $titulo = $('.intranet-authority-reconciliation-accordion[data-accordion="works"] .intranet-authority-reconciliation-accordion-title').first();
             var $sub = $('.intranet-authority-reconciliation-accordion[data-accordion="works"] .intranet-authority-reconciliation-accordion-sub').first();
+            $('#ra21-count').text(typeof total==='number'?'('+total+')':'').attr('title',estado||'');
             if (!$titulo.length) return;
             var base = 'Obras no catálogo';
             if (typeof total === 'number') base += ' · ' + total;
@@ -4455,22 +4551,13 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
          * É usado após aplicar um QID para manter Wikidata e VIAF visíveis no mesmo DOM.
          */
         function garantirControloGrafo(qid) {
-            qid = String(qid || "").toUpperCase();
-            if (!/^Q\d+$/.test(qid)) return;
-            STATE.qidAtual = qid;
-
-            var $acc = $('.intranet-authority-reconciliation-accordion[data-accordion="graph"]');
-            if ($acc.length) {
-                var $old = $acc.find('#intranet-authority-reconciliation-graph-area');
-                if ($old.attr('data-qid') !== qid) { STATE.v2Token=(STATE.v2Token||0)+1; STATE.v2Entity=null; STATE.v2Map={}; $old.empty().attr('data-qid',qid); }
-                if ($acc.hasClass('is-open')) carregarGrafoAccordion();
-                return;
-            }
-
-            var html = criarAccordion('graph', 'Painel de Identidade', 'Wikidata · dados estruturados e fontes', true,
-                '<div id="intranet-authority-reconciliation-graph-area" class="intranet-authority-reconciliation-graph-slot" data-qid="' + escaparAttr(qid) + '"></div>');
-            $('.intranet-authority-reconciliation-accordion[data-accordion="search"]').after(html);
-            carregarGrafoAccordion();
+            qid=String(qid||'').toUpperCase();if(!/^Q\d+$/.test(qid))return;
+            var $area=$('#intranet-authority-reconciliation-graph-area');if(!$area.length)return;
+            if($area.attr('data-qid')!==qid){STATE.v2Token=(STATE.v2Token||0)+1;STATE.v2Entity=null;STATE.v2Map={};STATE.entidadeAtual=null;$area.empty().attr('data-qid',qid);}
+            STATE.qidAtual=qid;
+            // Preserve the results and leave reconciliation accessible for the VIAF step.
+            if(STATE.ra21View!=='search')ra21View(STATE.ra21View==='local'?'local':'bio');
+            else if(STATE.aberto)carregarGrafoAccordion();
         }
 
         /**
@@ -4538,11 +4625,12 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
 
                     if (fonte === "wikidata") {
                         garantirControloGrafo(valor);
-                        setEstado("Wikidata aplicado no 017. Pode agora aplicar o VIAF a partir dos resultados já apresentados.");
+                        setEstado("Wikidata aplicado no 017. Consulte Identidade ou confirme o VIAF nos resultados abaixo. Falta guardar no Koha.");
                     } else {
                         setEstado("VIAF aplicado no 017: " + valor + ".");
                     }
 
+                    ra21Refresh();
                     // Não reconstruir a pesquisa: os resultados permanecem no DOM.
                     memorizarEstadoPesquisa();
                 } catch (e) {
@@ -4794,7 +4882,7 @@ body.intranet-authority-reconciliation-resizing #intranet-authority-reconciliati
 
 
         function setEstado(msg, erro) {
-            var $el = $("#intranet-authority-reconciliation-state");
+            var $el = $("#intranet-authority-reconciliation-state,#ra21-status");
             if (!$el.length) return;
             $el.text(msg || "").css("color", erro ? "#b42318" : "#475467");
         }
