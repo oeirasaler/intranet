@@ -224,11 +224,11 @@ for(const [k,title,arr] of [['c','Profissão',x.jobs],['d','Área de atividade',
 add(340,'f','Atividade',x.active)
 if(x.id&&props.some(p=>p.t==='340'))add(340,'9','Fonte',WD+'entity/'+x.id)
 let seen=new Set([norm(x.name),norm(h.a+' '+(h.b||''))])
-for(let s of uniq(x.forms||[])){
+for(let s of uniq([...x.pseudo,...(x.forms||[])])){
 if(!s||seen.has(norm(s)))continue
 seen.add(norm(s))
 let z=split(s,x.mode),pseudo=x.pseudo.some(v=>norm(v)===norm(s))
-add(400,'a',pseudo?'Pseudónimo':x.birth.includes(s)?'Nome de nascimento':'Variante',z.a,{b:z.b||'',variant:true,pseudo,manual:true})
+add(pseudo&&!fields[400]?500:400,'a',pseudo?'Pseudónimo':x.birth.includes(s)?'Nome de nascimento':'Variante',z.a,{b:z.b||'',variant:true,pseudo,original:s,manual:true})
 }
 }
 function state(p){
@@ -262,16 +262,23 @@ return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h
 }
 function renderProp(p,i){
 const s=state(p),ok=s==='Novo',old=get(p.t,p.k)
-return `<div class="row" data-i="${i}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':'Rever'}</button></div>${p.pseudo&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
+return `<div class="row" data-i="${i}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':'Rever'}</button></div>${p.pseudo&&fields[400]&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
+}
+function pseudoTools(x){
+return uniq(x.pseudo).map(name=>{
+const i=props.findIndex(p=>p.pseudo&&norm(p.original)===norm(name))
+const actions=i<0?'':['400','500'].filter(t=>fields[t]&&subs(fields[t][0],'a').length).map(t=>`<button data-prepare="${i}" data-tag="${t}">${t==='400'?'400 · Variante':'500 · Relação'}${state({...props[i],t})==='Coincide'?' ✓':''}</button>`).join('')
+return `<div class="row"><small>Pseudónimo</small><div><strong>${esc(name)}</strong></div><div class="dest">${actions}</div></div>`
+}).join('')
 }
 function show(n=tab){
 tab=n;all('nav button',sh).forEach((b,i)=>{b.classList.toggle('active',i===n);b.disabled=(i===1||i===2)&&!person;b.setAttribute('aria-pressed',String(i===n))})
 let x=person,html=''
 if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(last&&!list.length&&!status.includes('…')?'<button id="new">Preparar QuickStatements →</button>':'')
-if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]],['Pseudónimos',x.pseudo]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar e transferir →</button></div></article>`
+if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${pseudoTools(x)}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar e transferir →</button></div></article>`
 if(n===2&&x){
 html=`<article><h3>${esc(x.name)}</h3><div class="line"><span class="grow muted">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div>${warning(rule)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</article>`
-for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Variantes e relações · PT',p=>p.variant]]){
+for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Pseudónimos',p=>p.pseudo],['Variantes · PT',p=>p.variant&&!p.pseudo]]){
 const rows=props.map((p,i)=>fn(p)?renderProp(p,i):'').join('')
 if(rows)html+='<article><h3>'+title+'</h3>'+rows+'</article>'
 }
@@ -458,6 +465,14 @@ $('#undo').onclick=revert
 $('#apply').onclick=()=>{scan();if(!conflict())apply(eligible())}
 main.onclick=async e=>{
 let b=e.target.closest('button');if(!b||busy)return
+if(b.dataset.prepare!=null){
+const i=Number(b.dataset.prepare)
+scan();props[i].t=b.dataset.tag;show(2)
+const row=one('[data-i="'+i+'"]',main)
+if(row){main.scrollTop+=row.getBoundingClientRect().top-main.getBoundingClientRect().top-42
+row.querySelector('[data-key=value]')?.focus({preventScroll:true})}
+return
+}
 if(b.dataset.dest){const p=props[b.closest('[data-i]').dataset.i],y=main.scrollTop;p.t=b.dataset.dest;show(2);main.scrollTop=y;return}
 if(b.dataset.pick!=null)return choose(list[b.dataset.pick])
 if(b.dataset.put!=null)return apply([props[b.dataset.put]])
