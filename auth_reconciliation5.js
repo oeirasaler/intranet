@@ -44,6 +44,28 @@ sh.innerHTML=`<style>
 :host{font:14px/1.45 system-ui,sans-serif;color:#142e44;--koha-blue:#274372;--ink:#112f46;--line:#dde6ec}
 *{box-sizing:border-box}button,input,select,textarea{font:inherit;line-height:1.35;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 11px;min-width:0}button{flex-shrink:0}select{appearance:none;height:auto;padding:8px 26px 8px 10px;background:white linear-gradient(45deg,transparent 50%,#29476f 50%) right 11px center / 6px 6px no-repeat}#q{flex:1}nav{overflow-x:auto}input{accent-color:var(--koha-blue)}button,a{cursor:pointer;font-weight:600}button:hover{background:#e6effc;color:#18365b}button:disabled{opacity:.52;cursor:default}a{color:var(--koha-blue);text-decoration:none}a:hover{text-decoration:underline}input,textarea{width:100%}input:focus,button:focus-visible,select:focus{outline:2px solid #4284ce}aside,#launch{position:fixed;right:0;z-index:10000;box-shadow:-8px 0 42px #08263628}#launch{top:35%;writing-mode:vertical-rl;border-radius:12px 0 0 12px;padding:17px 10px}aside{top:0;height:100dvh;width:min(510px,100vw);background:#f4f7f9;display:flex;flex-direction:column;animation:none}aside[hidden],[hidden]{display:none!important}@keyframes slide{from{transform:translateX(-100%)}}#grip{position:absolute;left:0;top:0;width:7px;height:100%;cursor:ew-resize;touch-action:none}header{background:linear-gradient(115deg,#18365b,#345d90);color:white;padding:19px 21px}header button{background:#ffffff15;border:0;color:white}h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.45px}h3{font-size:15px}small,.muted{color:#587082;font-size:12px}header small{color:#c7dfff;letter-spacing:1.6px;font-size:10px;font-weight:700}section,article{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}section{border-radius:0;margin:0;padding:14px 18px 0}main{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}nav,.line,footer{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}nav{gap:0;margin-top:8px}nav button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:13px;padding:11px 2px;color:#577083}nav .active{color:var(--koha-blue);border-color:var(--koha-blue)}.primary,#launch{background:var(--koha-blue);border-color:transparent;color:white}.primary:hover,#launch:hover{background:#18365b}.warn,.ok{background:#fff3dc;color:#874709;border-radius:9px;padding:10px;margin:9px 0;font-size:13px}.ok{background:#e6effc;color:#274372}.pill,code{font:600 11px system-ui;color:#274372;background:#e6effc;padding:4px 7px;border-radius:6px;white-space:nowrap}code{color:#466075;background:#edf2f7}.row{padding:10px 0;border-top:1px solid #e9eef2;margin-top:6px}.row button{padding:6px 10px;font-size:13px}.avatar{display:grid;place-items:center;background:linear-gradient(135deg,#e6effc,#bfd5f0);color:#274372;font-size:22px;font-weight:650;width:66px;height:76px;border-radius:12px;object-fit:cover}footer{background:white;padding:14px 17px;border-top:1px solid var(--line)}summary{font-weight:600;cursor:pointer}textarea{font:13px/1.6 monospace;margin:10px 0}#msg{padding:0 16px;background:#fff2da;color:#724110}#msg:not(:empty){padding:10px 16px}label{display:block;font-size:12px;margin:6px 0}label input[type=checkbox]{width:auto}details{margin-top:10px}strong{font-weight:650}main:empty:after{content:''}
 aside,#launch{right:auto;left:0;box-shadow:4px 0 24px #092b4220}#launch{top:36%;border-radius:0 10px 10px 0;padding:13px 7px;font-size:13px}#grip{left:auto;right:0;width:6px;background:linear-gradient(#99b4d7,#99b4d7) center/3px 46px no-repeat}aside{width:420px;max-width:100vw;font-size:13px}header{padding:10px 14px}h2{font-size:17px}h3{font-size:14px}section{padding:10px 12px 0}main{padding:10px 12px}article{padding:10px 12px;margin-bottom:8px;border-radius:11px}button,input,textarea,select{padding:6px 8px;border-radius:7px}select{padding-right:23px}.line{gap:6px}nav{margin:7px 0 8px;gap:3px;background:#eef3f6;padding:3px;border-radius:9px}nav button{font-size:12px;padding:6px 4px;background:transparent;border:0;border-radius:7px}nav .active{color:white;background:#274372}nav button:disabled{opacity:.55}.row{padding:5px 0;margin-top:4px}.row button{padding:5px 8px;font-size:12px}.row button[data-put]:enabled{background:#e6effc;color:#274372;border-color:#bfd5f0}.row button[data-put]:hover:enabled,.dest button[aria-pressed=true]{background:var(--koha-blue);color:white}.dest{display:flex;gap:4px;margin-top:5px}.dest button{flex:1}.warn,.ok{font-size:12px;padding:7px 9px;margin:6px 0 0}footer{padding:9px 12px}#msg:not(:empty){font-size:12px;padding:6px 12px}input[type=checkbox]{width:16px!important;height:16px;margin:0}#close{font-size:12px}#count{font-size:11px}.row small{font-size:11px}.row[data-i] input:not([type=checkbox]){padding:5px 7px}.row code{padding:3px 5px}#apply{font-size:12px}
+aside{container-type:inline-size}
+main.marc{background:#f1f4f8;padding:10px}
+.marc article{border-radius:8px;padding:10px 12px;border-color:#d6e0ed}
+.marc article.group{padding:0;overflow:hidden}
+.group h3{background:#e5edf8;color:#274372;font-size:13px;padding:8px 11px}
+.marc .group .row{margin:0;padding:7px 10px;border-top:1px solid #e6ecf3}
+.group .row:hover{background:#f7faff}
+.group code{font:600 12px monospace;color:#274372;padding:2px 4px}
+.group strong{font-size:12px;font-weight:550}
+.group .row small{color:#506580}
+.group [data-state="Diverge"]{background:#fff7e6}
+.group [data-state="Coincide"] input{border-color:transparent;background:transparent}
+.group [data-state="Coincide"] [data-put]{border:0;color:#274372;opacity:1}
+.group [data-put]{flex:0 0 74px;white-space:nowrap;min-height:30px}
+.group [data-key]{flex:1}
+.group .line{min-width:0}
+.marc .warn{margin:4px 0}
+@container(min-width:500px){
+.marc .group .row:not([data-state="Diverge"]){display:grid;grid-template-columns: minmax(210px,45%) 1fr;align-items:center;gap:8px;padding:5px 10px}
+.group .row .line{margin:0!important}
+.group .dest{grid-column:1/-1;margin:0}
+}
 </style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Recolher painel" title="Esc">‹ Recolher</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button title="QuickStatements">Exportar</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button></footer></aside>`
 const main=$('main'),q=$('#q'),msg=s=>$('#msg').textContent=s
 let tab=0,token=0,list=[],person=null,props=[],undo=[],batch=null,busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
@@ -262,7 +284,7 @@ return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h
 }
 function renderProp(p,i){
 const s=state(p),ok=s==='Novo',old=get(p.t,p.k)
-return `<div class="row" data-i="${i}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':'Rever'}</button></div>${p.pseudo&&fields[400]&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
+return `<div class="row" data-i="${i}" data-state="${s}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':'Rever'}</button></div>${p.pseudo&&fields[400]&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
 }
 function pseudoTools(x){
 return uniq(x.pseudo).map(name=>{
@@ -280,11 +302,11 @@ if(n===2&&x){
 html=`<article><h3>${esc(x.name)}</h3><div class="line"><span class="grow muted">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div>${warning(rule)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</article>`
 for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Pseudónimos',p=>p.pseudo],['Variantes · PT',p=>p.variant&&!p.pseudo]]){
 const rows=props.map((p,i)=>fn(p)?renderProp(p,i):'').join('')
-if(rows)html+='<article><h3>'+title+'</h3>'+rows+'</article>'
+if(rows)html+='<article class="group"><h3>'+title+'</h3>'+rows+'</article>'
 }
 }
 if(n===3)html=quick()
-main.innerHTML=html;main.scrollTop=0;counts()
+main.classList.toggle("marc",n===2);main.innerHTML=html;main.scrollTop=0;counts()
 }
 function quick(){
 let id=person?.id||ids('wikidata').find(x=>/^Q\d+$/.test(x)),target=id||'LAST',lines=id?[]:['CREATE','LAST\tP31\tQ5'],name=local().replace(/[\r\n\t"]/g,' ').trim()
@@ -430,13 +452,17 @@ restore()
 }
 const layout=D.createElement('style')
 layout.textContent=`
-body.rbmo-docked{margin-left:var(--rbmo-width)!important;width:auto!important;min-width:0!important;max-width:calc(100% - var(--rbmo-width))!important}
+body.rbmo-docked{box-sizing:border-box!important;width:100%!important;padding-left:var(--rbmo-width)!important}
+
 `
 D.head.append(layout)
-let wanted=420,previous='',opened=false
+const widthKey='intranet-authority-reconciliation-panel-width'
+let wanted=0,previous='',opened=false
+try{wanted=parseInt(localStorage.getItem(widthKey),10)||0}catch{}
+function refreshLayout(){requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}
 const signature=()=>[local(),...ids('wikidata'),...ids('viaf')].join('|')
 function fit(){
-const w=D.documentElement.clientWidth,wide=w>=760,width=wide?Math.min(Math.max(350,wanted),w-390):Math.min(w,wanted)
+const w=D.documentElement.clientWidth,wide=w>800,width=wide?Math.round(Math.min(Math.max(340,wanted||w*.42),980,w*.72,w-430)):w-34
 $('aside').style.width=width+'px'
 D.body.classList.toggle('rbmo-docked',wide&&opened)
 if(opened&&wide)D.body.style.setProperty('--rbmo-width',width+'px')
@@ -444,7 +470,7 @@ else D.body.style.removeProperty('--rbmo-width')
 }
 function open(){
 opened=true;$('aside').hidden=false;$('#launch').hidden=true
-scan();fit()
+scan();fit();refreshLayout()
 if(!last||signature()!==previous){
 q.value=ids('wikidata')[0]||local()||ids('viaf')[0]||''
 if(q.value)search();else{token++;person=null;props=[];last='';status='';list=[];dupes=[];draft='';msg('');show(0)}
@@ -452,7 +478,7 @@ if(q.value)search();else{token++;person=null;props=[];last='';status='';list=[];
 q.focus({preventScroll:true})
 }
 function close(){
-clearTimeout(timer);previous=signature();opened=false;$('aside').hidden=true;$('#launch').hidden=false;fit();$('#launch').focus({preventScroll:true})
+clearTimeout(timer);previous=signature();opened=false;$('aside').hidden=true;$('#launch').hidden=false;fit();refreshLayout();$('#launch').focus({preventScroll:true})
 }
 $('#launch').onclick=open
 $('#close').onclick=close
@@ -486,7 +512,7 @@ const el=e.target
 if(el.id==='qs')draft=el.value
 if(el.dataset.key){
 let row=el.closest('[data-i]'),p=props[row.dataset.i];p[el.dataset.key]=el.value.trim()
-row.querySelector('small').textContent=state(p);row.querySelector('button').disabled=state(p)!=='Novo';counts()
+row.dataset.state=row.querySelector('small').textContent=state(p);row.querySelector('button').disabled=state(p)!=='Novo';counts()
 }
 }
 main.onchange=e=>{
@@ -501,7 +527,18 @@ if(p.src==='viaf'&&el.checked)props.filter(z=>z!==p&&z.src==='viaf').forEach(z=>
 else return
 show();main.scrollTop=scroll
 }
-$('#grip').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);e.target.onpointermove=a=>{if(a.buttons){wanted=Math.max(350,a.clientX);fit()}}}
+const grip=$('#grip')
+grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation','vertical');grip.setAttribute('aria-label','Ajustar largura do painel')
+function saveWidth(){
+if(D.documentElement.clientWidth<=800)return
+wanted=$('aside').offsetWidth
+try{localStorage.setItem(widthKey,String(wanted))}catch{}
+refreshLayout()
+}
+grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId)}
+grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId)){wanted=e.clientX||340;fit()}}
+grip.onlostpointercapture=saveWidth
+grip.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();wanted=$('aside').offsetWidth+(e.key==='ArrowRight'?16:-16);fit();saveWidth()}}
 let timer
 D.addEventListener('change',e=>{
 if(busy||!fields[200][0].contains(e.target)||$('aside').hidden)return
