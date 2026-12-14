@@ -41,9 +41,10 @@ const host=D.createElement('div')
 host.id='rbmo-recon';D.body.append(host)
 const sh=host.attachShadow({mode:'open'}), $=q=>one(q,sh)
 sh.innerHTML=`<style>
-:host{font:14px/1.45 system-ui,sans-serif;color:#142e44;--jade:#006e65;--ink:#112f46;--line:#dde6ec}
-*{box-sizing:border-box}button,input,select,textarea{font:inherit;line-height:1.35;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 11px;min-width:0}button{flex-shrink:0}select{appearance:none;height:auto;padding:8px 26px 8px 10px;background:white linear-gradient(45deg,transparent 50%,#366 50%) right 11px center / 6px 6px no-repeat}#q{flex:1}nav{overflow-x:auto}input{accent-color:var(--jade)}button,a{cursor:pointer;font-weight:600}button:hover{background:#e2f5ef;color:#075d56}button:disabled{opacity:.52;cursor:default}a{color:var(--jade);text-decoration:none}a:hover{text-decoration:underline}input,textarea{width:100%}input:focus,button:focus-visible,select:focus{outline:2px solid #22af9e}aside,#launch{position:fixed;right:0;z-index:10000;box-shadow:-8px 0 42px #08263628}#launch{top:35%;writing-mode:vertical-rl;border-radius:12px 0 0 12px;padding:17px 10px}aside{top:0;height:100dvh;width:min(510px,100vw);background:#f4f7f9;display:flex;flex-direction:column;animation:slide .22s ease-out}aside[hidden],[hidden]{display:none!important}@keyframes slide{from{transform:translateX(100%)}}#grip{position:absolute;left:0;top:0;width:7px;height:100%;cursor:ew-resize;touch-action:none}header{background:linear-gradient(115deg,#112c44,#115053);color:white;padding:19px 21px}header button{background:#ffffff15;border:0;color:white}h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.45px}h3{font-size:15px}small,.muted{color:#587082;font-size:12px}header small{color:#8de1cb;letter-spacing:1.6px;font-size:10px;font-weight:700}section,article{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}section{border-radius:0;margin:0;padding:14px 18px 0}main{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}nav,.line,footer{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}nav{gap:0;margin-top:8px}nav button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:13px;padding:11px 2px;color:#577083}nav .active{color:var(--jade);border-color:var(--jade)}.primary,#launch{background:var(--jade);border-color:transparent;color:white}.primary:hover,#launch:hover{background:#08544f}.warn,.ok{background:#fff3dc;color:#874709;border-radius:9px;padding:10px;margin:9px 0;font-size:13px}.ok{background:#e0f6ee;color:#086151}.pill,code{font:600 11px system-ui;color:#23655e;background:#e2f4ef;padding:4px 7px;border-radius:6px;white-space:nowrap}code{color:#466075;background:#edf2f7}.row{padding:10px 0;border-top:1px solid #e9eef2;margin-top:6px}.row button{padding:6px 10px;font-size:13px}.avatar{display:grid;place-items:center;background:linear-gradient(135deg,#d9f4e9,#bedbea);color:#144d58;font-size:22px;font-weight:650;width:66px;height:76px;border-radius:12px;object-fit:cover}footer{background:white;padding:14px 17px;border-top:1px solid var(--line)}summary{font-weight:600;cursor:pointer}textarea{font:13px/1.6 monospace;margin:10px 0}#msg{padding:0 16px;background:#fff2da;color:#724110}#msg:not(:empty){padding:10px 16px}label{display:block;font-size:12px;margin:6px 0}label input[type=checkbox]{width:auto}details{margin-top:10px}strong{font-weight:650}main:empty:after{content:''}
-</style><button id="launch">◎　 Reconciliar</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Fechar">✕</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button>QuickStatements</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo</button></footer></aside>`
+:host{font:14px/1.45 system-ui,sans-serif;color:#142e44;--koha-blue:#274372;--ink:#112f46;--line:#dde6ec}
+*{box-sizing:border-box}button,input,select,textarea{font:inherit;line-height:1.35;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 11px;min-width:0}button{flex-shrink:0}select{appearance:none;height:auto;padding:8px 26px 8px 10px;background:white linear-gradient(45deg,transparent 50%,#29476f 50%) right 11px center / 6px 6px no-repeat}#q{flex:1}nav{overflow-x:auto}input{accent-color:var(--koha-blue)}button,a{cursor:pointer;font-weight:600}button:hover{background:#e6effc;color:#18365b}button:disabled{opacity:.52;cursor:default}a{color:var(--koha-blue);text-decoration:none}a:hover{text-decoration:underline}input,textarea{width:100%}input:focus,button:focus-visible,select:focus{outline:2px solid #4284ce}aside,#launch{position:fixed;right:0;z-index:10000;box-shadow:-8px 0 42px #08263628}#launch{top:35%;writing-mode:vertical-rl;border-radius:12px 0 0 12px;padding:17px 10px}aside{top:0;height:100dvh;width:min(510px,100vw);background:#f4f7f9;display:flex;flex-direction:column;animation:none}aside[hidden],[hidden]{display:none!important}@keyframes slide{from{transform:translateX(-100%)}}#grip{position:absolute;left:0;top:0;width:7px;height:100%;cursor:ew-resize;touch-action:none}header{background:linear-gradient(115deg,#18365b,#345d90);color:white;padding:19px 21px}header button{background:#ffffff15;border:0;color:white}h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.45px}h3{font-size:15px}small,.muted{color:#587082;font-size:12px}header small{color:#c7dfff;letter-spacing:1.6px;font-size:10px;font-weight:700}section,article{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}section{border-radius:0;margin:0;padding:14px 18px 0}main{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}nav,.line,footer{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}nav{gap:0;margin-top:8px}nav button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:13px;padding:11px 2px;color:#577083}nav .active{color:var(--koha-blue);border-color:var(--koha-blue)}.primary,#launch{background:var(--koha-blue);border-color:transparent;color:white}.primary:hover,#launch:hover{background:#18365b}.warn,.ok{background:#fff3dc;color:#874709;border-radius:9px;padding:10px;margin:9px 0;font-size:13px}.ok{background:#e6effc;color:#274372}.pill,code{font:600 11px system-ui;color:#274372;background:#e6effc;padding:4px 7px;border-radius:6px;white-space:nowrap}code{color:#466075;background:#edf2f7}.row{padding:10px 0;border-top:1px solid #e9eef2;margin-top:6px}.row button{padding:6px 10px;font-size:13px}.avatar{display:grid;place-items:center;background:linear-gradient(135deg,#e6effc,#bfd5f0);color:#274372;font-size:22px;font-weight:650;width:66px;height:76px;border-radius:12px;object-fit:cover}footer{background:white;padding:14px 17px;border-top:1px solid var(--line)}summary{font-weight:600;cursor:pointer}textarea{font:13px/1.6 monospace;margin:10px 0}#msg{padding:0 16px;background:#fff2da;color:#724110}#msg:not(:empty){padding:10px 16px}label{display:block;font-size:12px;margin:6px 0}label input[type=checkbox]{width:auto}details{margin-top:10px}strong{font-weight:650}main:empty:after{content:''}
+aside,#launch{right:auto;left:0;box-shadow:4px 0 24px #092b4220}#launch{top:36%;border-radius:0 10px 10px 0;padding:13px 7px;font-size:13px}#grip{left:auto;right:0;width:6px;background:linear-gradient(#99b4d7,#99b4d7) center/3px 46px no-repeat}aside{width:420px;max-width:100vw;font-size:13px}header{padding:10px 14px}h2{font-size:17px}h3{font-size:14px}section{padding:10px 12px 0}main{padding:10px 12px}article{padding:10px 12px;margin-bottom:8px;border-radius:11px}button,input,textarea,select{padding:6px 8px;border-radius:7px}select{padding-right:23px}.line{gap:6px}nav{margin:7px 0 8px;gap:3px;background:#eef3f6;padding:3px;border-radius:9px}nav button{font-size:12px;padding:6px 4px;background:transparent;border:0;border-radius:7px}nav .active{color:white;background:#274372}nav button:disabled{opacity:.55}.row{padding:5px 0;margin-top:4px}.row button{padding:5px 8px;font-size:12px}.row button[data-put]:enabled{background:#e6effc;color:#274372;border-color:#bfd5f0}.row button[data-put]:hover:enabled,.dest button[aria-pressed=true]{background:var(--koha-blue);color:white}.dest{display:flex;gap:4px;margin-top:5px}.dest button{flex:1}.warn,.ok{font-size:12px;padding:7px 9px;margin:6px 0 0}footer{padding:9px 12px}#msg:not(:empty){font-size:12px;padding:6px 12px}input[type=checkbox]{width:16px!important;height:16px;margin:0}#close{font-size:12px}#count{font-size:11px}.row small{font-size:11px}.row[data-i] input:not([type=checkbox]){padding:5px 7px}.row code{padding:3px 5px}#apply{font-size:12px}
+</style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><header class="line"><div class="grow"><small>RBMO　 /　 PESSOA COMO ${subject?'ASSUNTO':'AUTOR'}</small><h2>Reconciliador de Autoridade</h2></div><button id="close" aria-label="Recolher painel" title="Esc">‹ Recolher</button></header><section><div class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><nav><button>Pesquisa</button><button>Autoridade</button><button>UNIMARC</button><button title="QuickStatements">Exportar</button></nav></section><div id="msg" role="status"></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button></footer></aside>`
 const main=$('main'),q=$('#q'),msg=s=>$('#msg').textContent=s
 let tab=0,token=0,list=[],person=null,props=[],undo=[],busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
 const WD='https://www.wikidata.org/',via='https://viaf.org/viaf/',link=(url,s)=>demo&&!url.includes('quickstatements')?esc(s):`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(s)} ↗</a>`
@@ -55,11 +56,13 @@ const j=await res.json();if(j.error)throw Error();return j
 const wd=p=>json(WD+'w/api.php?'+new URLSearchParams({origin:'*',format:'json',...p})),claims=(e,p)=>(e?.claims?.[p]||[]).filter(c=>c.rank!=='deprecated').map(c=>c.mainsnak.datavalue?.value).filter(Boolean),refs=(e,p)=>claims(e,p).map(v=>v.id),label=e=>e?.labels?.pt?.value||e?.labels?.en?.value||Object.values(e?.labels||{})[0]?.value||'',year=(e,p)=>uniq(claims(e,p).filter(d=>d.precision>=9&&d.time.startsWith('+')).map(d=>String(Number(d.time.slice(1).split('-')[0])))),dates=(e,a,b)=>{let x=year(e,a),y=year(e,b);return x.length>1||y.length>1||!x.length&&!y.length?'':(x[0]||'')+'-'+(y[0]||'')}
 async function entities(a,extra=false){
 let data={}
-for(let i=0;i<a.length;i+=40)Object.assign(data,(await wd({action:'wbgetentities',ids:a.slice(i,i+40).join('|'),languages:'pt|en|es|fr|it|de|zh',props:extra?'labels|claims':'labels|descriptions|claims|aliases|sitelinks'})).entities)
+for(let i=0;i<a.length;i+=40)Object.assign(data,(await wd({action:'wbgetentities',ids:a.slice(i,i+40).join('|'),languages:'pt|pt-br|pt-pt|en|es|fr|it|de|zh',props:extra?'labels|claims':'labels|descriptions|claims|aliases|sitelinks'})).entities)
 return data
 }
 function candidate(e){
-return {e,id:e.id,name:label(e),desc:e.descriptions?.pt?.value||e.descriptions?.en?.value||'',dates:dates(e,'P569','P570'),via:uniq(claims(e,'P214').filter(v=>/^\d+$/.test(v))),aliases:Object.values(e.aliases||{}).flat().map(x=>x.value),pseudo:claims(e,'P742'),birth:claims(e,'P1477').map(x=>x.text)}
+const pt=l=>/^pt(?:-pt|-br)?$/i.test(l||'')
+const forms=uniq([...Object.entries(e.aliases||{}).filter(([l])=>pt(l)).flatMap(([,a])=>a.map(v=>v.value)),...claims(e,'P1477').filter(v=>pt(v.language)).map(v=>v.text)])
+return {forms,e,id:e.id,name:label(e),desc:e.descriptions?.pt?.value||e.descriptions?.en?.value||'',dates:dates(e,'P569','P570'),via:uniq(claims(e,'P214').filter(v=>/^\d+$/.test(v))),aliases:Object.values(e.aliases||{}).flat().map(x=>x.value),pseudo:claims(e,'P742'),birth:claims(e,'P1477').map(x=>x.text)}
 }
 async function wikidata(s){
 let a=[]
@@ -87,13 +90,50 @@ const u='/cgi-bin/koha/authorities/authorities-home.pl?'+new URLSearchParams({op
 const r=await fetch(u,{signal:AbortSignal.timeout(9000)})
 if(!r.ok)throw Error()
 const doc=new DOMParser().parseFromString(await r.text(),'text/html'),id=new URLSearchParams(location.search).get('authid')
-return uniq(all('a[href*="detail.pl?authid="]',doc).map(a=>a.getAttribute('href').match(/authid=(\d+)/)?.[1]).filter(x=>x!==id)).slice(0,8)
+const out=new Map()
+for(const a of all('a[href*="detail.pl"][href*="authid="]',doc)){
+const key=a.getAttribute('href').match(/[?&]authid=(\d+)/)?.[1]
+if(!key||key===id||out.has(key))continue
+const row=a.closest('tr,li')||a,table=row.closest('table')
+const col=table?all('thead th',table).findIndex(th=>/^(tipo|tipo de autoridade|authority type|type)$/.test(norm(th.textContent))):-1
+const raw=clean(row.dataset.authtypecode||row.cells?.[col]?.textContent||one('.authtypecode,.authtype,.authority-type',row)?.textContent)
+out.set(key,{id:key,type:kind(raw||row.textContent)||raw.slice(0,55),name:clean(a.textContent).slice(0,85)})
+if(out.size===12)break
+}
+const items=[...out.values()]
+await Promise.all(items.filter(x=>!x.type).map(async x=>{
+try{
+const response=await fetch('/cgi-bin/koha/authorities/detail.pl?authid='+x.id,{signal:AbortSignal.timeout(4500)})
+if(!response.ok)return
+const d=new DOMParser().parseFromString(await response.text(),'text/html')
+const code=one('input[name=authtypecode],#authtypecode:disabled',d)?.value
+const title=all('h1,h2,.authtype,.authority-type',d).map(el=>el.textContent).join(' ')
+const marc=all('li,tr',d).find(el=>/^942\b/.test(clean(el.textContent))&&el.textContent.length<180)
+x.type=kind(code)||kind(title)||kind(marc?.textContent)||clean(code).slice(0,40)
+}catch{}
+}))
+return items
+}
+function kind(raw){
+const s=norm(raw)
+if(/pessautor|pessoa como autor/.test(s))return 'Pessoa como autor'
+if(/pessassunt|pessoa como assunto/.test(s))return 'Pessoa como assunto'
+if(/geogassun|nome geografico/.test(s))return 'Nome geográfico'
+if(/colecautor/.test(s))return 'Coleção'
+if(s==='assunto')return 'Assunto'
+return ''
+}
+function duplicates(){
+const current=subject?'Pessoa como assunto':'Pessoa como autor'
+const rows=a=>a.map(x=>`<div class="line row">${link('/cgi-bin/koha/authorities/detail.pl?authid='+x.id,'#'+x.id)}<span class="grow">${esc(x.name)}</span><strong>${esc(x.type||'Por confirmar')}</strong></div>`).join('')
+const same=dupes.filter(x=>x.type===current),unknown=dupes.filter(x=>!x.type),other=dupes.filter(x=>x.type&&x.type!==current)
+return dupes.length?`<article style="margin-top:8px"><h3>Possíveis duplicados no Koha</h3>${same.length?rows(same):'<small>Sem correspondência confirmada da mesma tipologia</small>'}${rows(unknown)}${other.length?`<details><summary>Outras tipologias (${other.length})</summary>${rows(other)}</details>`:''}</article>`:''
 }
 async function search(){clearTimeout(timer);
 scan();let s=q.value.trim().replace(/^viaf\s*:?\s*/i,'')
 if(!s||busy)return
 const t=++token;last=s;person=null;props=[];list=[];dupes=[];draft='';status='A pesquisar…';msg('');show(0)
-let results=await Promise.allSettled(demo? [demo.wd(s),demo.via(s),[]]:[wikidata(s),viaf(s),localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
+let results=await Promise.allSettled(demo? [demo.wd(s),demo.via(s),s.includes('Gabriel')?[{id:'1001',type:'Pessoa como autor',name:'García Márquez, Gabriel'},{id:'1002',type:'Pessoa como assunto',name:'García Márquez, Gabriel'}]:[]]:[wikidata(s),viaf(s),localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
 if(t!==token)return
 let [w,v,k]=results.map(r=>r.value||[]);dupes=k
 for(let item of v){
@@ -184,10 +224,10 @@ for(const [k,title,arr] of [['c','Profissão',x.jobs],['d','Área de atividade',
 add(340,'f','Atividade',x.active)
 if(x.id&&props.some(p=>p.t==='340'))add(340,'9','Fonte',WD+'entity/'+x.id)
 let seen=new Set([norm(x.name),norm(h.a+' '+(h.b||''))])
-for(let s of uniq([...x.pseudo,...x.birth,...x.aliases,x.vhead&&x.vhead.b+' '+x.vhead.a])){
+for(let s of uniq(x.forms||[])){
 if(!s||seen.has(norm(s)))continue
 seen.add(norm(s))
-let z=split(s,x.mode),pseudo=x.pseudo.includes(s)
+let z=split(s,x.mode),pseudo=x.pseudo.some(v=>norm(v)===norm(s))
 add(400,'a',pseudo?'Pseudónimo':x.birth.includes(s)?'Nome de nascimento':'Variante',z.a,{b:z.b||'',variant:true,pseudo,manual:true})
 }
 }
@@ -211,6 +251,7 @@ function eligible(){return props.filter(p=>state(p)==='Novo'&&(!p.manual||p.chec
 function counts(){
 const n=eligible().length
 $('#count').textContent=person?n+' a transferir':''
+$('#apply').textContent=props.some(p=>p.skip||p.checked)?'Transferir seleção →':'Transferir tudo →'
 $('#apply').disabled=!n||busy||conflict();$('#undo').disabled=!undo.length||busy
 $('footer').hidden=tab!==2&&!undo.length;$('#apply').hidden=tab!==2
 }
@@ -221,16 +262,16 @@ return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h
 }
 function renderProp(p,i){
 const s=state(p),ok=s==='Novo',old=get(p.t,p.k)
-return `<div class="row" data-i="${i}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':'←'}</button></div>${p.pseudo&&fields[500]?`<select aria-label="Destino"><option value="400">400 · Variante</option><option value="500" ${p.t==='500'?'selected':''}>500 · Identidade relacionada</option></select>`:''}</div>`
+return `<div class="row" data-i="${i}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':'Rever'}</button></div>${p.pseudo&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
 }
 function show(n=tab){
-tab=n;all('nav button',sh).forEach((b,i)=>b.classList.toggle('active',i===n))
+tab=n;all('nav button',sh).forEach((b,i)=>{b.classList.toggle('active',i===n);b.disabled=(i===1||i===2)&&!person;b.setAttribute('aria-pressed',String(i===n))})
 let x=person,html=''
-if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${dupes.length?`<div class="warn">Verificar possíveis duplicados no Koha<br>${dupes.map(id=>link('/cgi-bin/koha/authorities/detail.pl?authid='+id,'#'+id)).join('　')}</div>`:''}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Ver →</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(last&&!list.length&&!status.includes('…')?'<button id="new">Preparar QuickStatements →</button>':'')
-if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]],['Pseudónimos',x.pseudo]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar com UNIMARC →</button></div></article>`
+if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(last&&!list.length&&!status.includes('…')?'<button id="new">Preparar QuickStatements →</button>':'')
+if(n===1&&x)html=card(x)+`<article>${[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]],['Pseudónimos',x.pseudo]].map(([k,v])=>v?.length?`<div class="row"><small>${k}</small><div>${esc(Array.isArray(v)?v.map(o=>o.text||o).join(', '):v)}</div></div>`:'').join('')}${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia') :''}<div class="row"><button id="review" class="primary">Comparar e transferir →</button></div></article>`
 if(n===2&&x){
 html=`<article><h3>${esc(x.name)}</h3><div class="line"><span class="grow muted">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div>${warning(rule)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</article>`
-for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Variantes e relações',p=>p.variant]]){
+for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Variantes e relações · PT',p=>p.variant]]){
 const rows=props.map((p,i)=>fn(p)?renderProp(p,i):'').join('')
 if(rows)html+='<article><h3>'+title+'</h3>'+rows+'</article>'
 }
@@ -322,14 +363,40 @@ if(el.isConnected&&el.value===v){el.value=old;el.dispatchEvent(new Event('change
 }
 undo=[];draft='';show(2);msg('Transferência desfeita.'+(missed?' Mantidas alterações posteriores.':''))
 }
+const layout=D.createElement('style')
+layout.textContent=`
+body.rbmo-docked{margin-left:var(--rbmo-width)!important;width:auto!important;min-width:0!important;max-width:calc(100% - var(--rbmo-width))!important}
+body.rbmo-docked :is(.main,.container-fluid,#authoritytabs,#authorityform,#f,#tabs,.tab-content,.tab-pane,.tag,.subfield_line){min-width:0!important;box-sizing:border-box}
+body.rbmo-docked :is(#authoritytabs,#authorityform,#tabs,.tab-content,.tab-pane){max-width:100%!important;width:100%!important}
+body.rbmo-docked :is(.subfield_line,li) :is(input,textarea,select,.select2-container){max-width:100%;min-width:0;box-sizing:border-box}
+body.rbmo-docked :is(#toolbar.fixed,#toolbar.floating,.sticky-wrapper #toolbar.fixed){left:var(--rbmo-width)!important;max-width:calc(100vw - var(--rbmo-width))!important}
+`
+D.head.append(layout)
+let wanted=420,previous='',opened=false
+const signature=()=>[local(),...ids('wikidata'),...ids('viaf')].join('|')
+function fit(){
+const w=D.documentElement.clientWidth,wide=w>=760,width=wide?Math.min(Math.max(350,wanted),w-390):Math.min(w,wanted)
+$('aside').style.width=width+'px'
+D.body.classList.toggle('rbmo-docked',wide&&opened)
+if(opened&&wide)D.body.style.setProperty('--rbmo-width',width+'px')
+else D.body.style.removeProperty('--rbmo-width')
+}
 function open(){
-$('aside').hidden=false;$('#launch').hidden=true
-scan();q.value=ids('wikidata')[0]||local()||ids('viaf')[0]||q.value
-if(q.value&&q.value!==last)search();else show()
-q.focus()
+opened=true;$('aside').hidden=false;$('#launch').hidden=true
+scan();fit()
+if(!last||signature()!==previous){
+q.value=ids('wikidata')[0]||local()||ids('viaf')[0]||''
+if(q.value)search();else{token++;person=null;props=[];last='';status='';list=[];dupes=[];draft='';msg('');show(0)}
+}else counts()
+q.focus({preventScroll:true})
+}
+function close(){
+clearTimeout(timer);previous=signature();opened=false;$('aside').hidden=true;$('#launch').hidden=false;fit();$('#launch').focus({preventScroll:true})
 }
 $('#launch').onclick=open
-$('#close').onclick=()=>{$('aside').hidden=true;$('#launch').hidden=false}
+$('#close').onclick=close
+window.addEventListener('resize',fit)
+D.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened&&!e.defaultPrevented)close()})
 $('#search').onclick=search
 q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
 all('nav button',sh).forEach((b,i)=>b.onclick=()=>{if(!busy){scan();show(i)}})
@@ -337,6 +404,7 @@ $('#undo').onclick=revert
 $('#apply').onclick=()=>{scan();if(!conflict())apply(eligible())}
 main.onclick=async e=>{
 let b=e.target.closest('button');if(!b||busy)return
+if(b.dataset.dest){const p=props[b.closest('[data-i]').dataset.i],y=main.scrollTop;p.t=b.dataset.dest;show(2);main.scrollTop=y;return}
 if(b.dataset.pick!=null)return choose(list[b.dataset.pick])
 if(b.dataset.put!=null)return apply([props[b.dataset.put]])
 if(b.id==='review')show(2)
@@ -364,13 +432,13 @@ if(p.src==='viaf'&&el.checked)props.filter(z=>z!==p&&z.src==='viaf').forEach(z=>
 else return
 show();main.scrollTop=scroll
 }
-$('#grip').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);e.target.onpointermove=a=>{if(a.buttons)$('aside').style.width=Math.min(innerWidth,Math.max(400,innerWidth-a.clientX))+'px'}}
+$('#grip').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);e.target.onpointermove=a=>{if(a.buttons){wanted=Math.max(350,a.clientX);fit()}}}
 let timer
 D.addEventListener('change',e=>{
 if(busy||!fields[200][0].contains(e.target)||$('aside').hidden)return
 clearTimeout(timer);timer=setTimeout(()=>{if(local()&&local()!==last&&!person){q.value=local();search()}},650)
 })
-open()
+$('#launch').title='Abrir o Reconciliador de Autoridade'
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()
 })()
