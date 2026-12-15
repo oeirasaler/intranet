@@ -1,4 +1,4 @@
-/* INTRANET_FRIENDLY_MODIFICATIONS v2.8 | Miguel Mimoso Correia / RBMO
+/* INTRANET_FRIENDLY_MODIFICATIONS v2.8.1 | Miguel Mimoso Correia / RBMO
  * Koha 24.05.x | /cgi-bin/koha/tools/viewlog.pl | IntranetUserJS
  * Substituir integralmente a versão anterior. Sem tags script.
  * Apenas GET same-origin; nenhum dado alterado. Histórico nativo por objeto.
@@ -10,7 +10,7 @@
   if (!location.pathname.endsWith('/tools/viewlog.pl')) return;
   if (window.INTRANET_CATALOGUING_CHANGES_ACTIVE) return;
   window.INTRANET_CATALOGUING_CHANGES_ACTIVE = true;
-  window.INTRANET_CATALOGUING_CHANGES_VERSION = '2.8';
+  window.INTRANET_CATALOGUING_CHANGES_VERSION = '2.8.1';
   const ITEM_FIELD_LABELS = {
     barcode: 'Código de barras',
     itemcallnumber: 'Cota',
@@ -857,6 +857,15 @@
 #fm-audit-v2 .fm-compact-table th:last-child,
 #fm-audit-v2 .fm-compact-table td:last-child{padding-right:10px}
 @media(max-width:850px){#fm-audit-v2{padding:0 12px !important}#fm-audit-v2 .fm-group-toggle{padding-left:10px;padding-right:10px}#fm-audit-v2 .fm-group-body{padding-left:8px !important;padding-right:8px !important}}
+
+/* v2.8.1: linhas alternadas para leitura horizontal. */
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row:nth-child(odd) > td{background-color:#fff}
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row:nth-child(even) > td{background-color:#f0f5f8}
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-unknown > td,
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-current > td{background-color:#fffdfa}
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-unknown:nth-child(even) > td,
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-current:nth-child(even) > td{background-color:#f8f3e8}
+#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row:hover > td{background-color:#e6eff5}
 `;
   function init(){let table=document.querySelector('#logst');if(!table&&linkedBibId()){const main=document.querySelector('main');if(!main)return;const wrapper=document.createElement('div');wrapper.className='page-section';wrapper.innerHTML='<table id="logst"><tbody></tbody></table>';main.append(wrapper);table=wrapper.querySelector('table');}if(!table)return;const style=document.createElement('style');style.id='fm-audit-v2-css';style.textContent=CSS;document.head.append(style);install(table);}
   if(window.jQuery)window.jQuery(()=>setTimeout(init,0));else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
