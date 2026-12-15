@@ -55,32 +55,39 @@ const icon=(key,size=17)=>`<svg width="${size}" height="${size}" viewBox="0 0 24
 let filterState=0,folded=new Set()
 function kindOf(p){return ({Novo:1,Coincide:2})[state(p)]||3}
 function initials(x){return esc(x.name.split(' ').slice(0,2).map(p=>p[0]).join(''))}
+function portrait(x,cls='portrait'){
+return `<div class="${cls}" role="img" aria-label="${esc(x.name)}">${esc(initials(x))}${x.pic?`<img alt="" referrerpolicy="no-referrer" src="${esc(photoURL(x))}">`:''}</div>`
+}
+function photoURL(x){return 'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(x.pic)+'?width=320'}
 function profile(x){
-const eco=!!x.pic,nick=x.pseudo[0]
-const facts=[['Nacionalidade',x.countries],['Género',x.sex],['Profissão',x.jobs],['Área de atividade',x.areas],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]]]
-return `<div class="sky"><svg viewBox="0 0 600 300" preserveAspectRatio="none" fill="none">
-<g stroke="#8bbaf3" stroke-opacity=".28" transform="rotate(-18 300 132)"><ellipse cx="300" cy="132" rx="162" ry="99"/><ellipse cx="300" cy="132" rx="241" ry="142" stroke-dasharray="3 5"/><ellipse cx="300" cy="132" rx="310" ry="178"/><ellipse cx="300" cy="132" rx="390" ry="216" stroke-dasharray="2 6"/></g>
-<g stroke="#a8d7ff" stroke-width="1.5"><path d="M108 90 Q218 85 300 132"/><path d="M300 132 Q397 190 492 144"/>${nick?'<path stroke="#e2bbff" stroke-dasharray="4 4" d="M300 132 Q290 214 192 240"/>':''}</g>
-<g fill="#c5e1ff"><circle cx="205" cy="99" r="4"/><circle cx="396" cy="164" r="4"/><circle cx="251" cy="27" r="2"/><circle cx="437" cy="62" r="3"/><circle cx="345" cy="227" r="2.5"/><circle cx="79" cy="205" r="3"/><circle cx="547" cy="229" r="2"/><circle cx="519" cy="20" r="2"/></g></svg>
-<div class="face ${eco?'pic':''}" role="img" aria-label="${esc(x.name)}">${eco?'':initials(x)}</div>
-${x.id?`<button class="star sw" data-source="wikidata"><b>Wikidata</b><small>${esc(x.id)}</small></button>`:''}
-${x.via.length?`<button class="star sv" data-source="viaf"><b>VIAF</b><small>${esc(x.via.length>1?x.via.length+' possíveis':x.via[0])}</small></button>`:''}
-${nick?`<button class="star sp" data-source="nick"><b>${esc(nick)}</b><small>Pseudónimo</small></button>`:''}
-<span class="origin">Koha　/　200</span></div>
-<div class="sheet"><div class="line"><span class="eyebrow grow">Pessoa como ${subject?'assunto':'autor'}</span><button data-jump="0">Trocar pessoa</button></div>
-<h1>${esc(x.name)}</h1><div class="dates">${esc(x.dates.replace('-','–'))}${x.dates?'<i></i>':''}${esc(x.countries?.[0]?.text)}${esc(x.jobs?.length?' · '+x.jobs[0].text:'')}</div>
-${x.via.length>1?warning('Vários identificadores VIAF. Confirme a correspondência.'):''}${conflict()?warning('Existem divergências com a folha do Koha.'):''}
-${facts.filter(([,a])=>a?.length).map(([k,a])=>`<div class="fact"><small>${k}</small><strong>${esc(Array.isArray(a)?a.map(v=>v.text).join(', '):a)}</strong></div>`).join('')}
+const facts=[['Nacionalidade',x.countries,'102'],['Género',x.sex,'120'],['Nascimento',x.places?.[0]],['Morte',x.places?.[1]],['Profissão',x.jobs,'340','c'],['Área de atividade',x.areas,'340','d'],['Atividade',x.active,'340','f']]
+const fact=(k,a,t,sub)=>{const i=props.findIndex(p=>p.t===t&&(!sub||p.k===sub))
+return `<div class="fact"><small>${k}</small><strong>${esc(Array.isArray(a)?a.map(v=>v.text).join(', '):a)}</strong>${i>=0?`<button data-goto="${i}" title="Rever no UNIMARC">${t} ↗</button>`:''}</div>`}
+return `<div class="bio">${portrait(x)}<div class="grow"><div class="kind">Pessoa como ${subject?'assunto':'autor'}</div><h1>${esc(x.name)}</h1><div class="years">${esc((x.dates||'').replace('-','–'))}</div><div class="desc">${esc(x.desc||x.jobs?.map(o=>o.text).join(', '))}</div></div></div>
+<div class="sheet"><div class="bar"><span class="grow">${x.pending?'Confirmar identidade':x.linked?'Identificador no Koha':'Pessoa selecionada'}</span>${x.pending?'<button id="accept">Confirmar</button>':''}<button data-jump="0">Pesquisar</button></div>
+${x.pending?warning('Sugestão pelo nome. Confirme se é a mesma pessoa antes de transferir.'):''}
+${conflict()?warning('Existem divergências com a folha do Koha.'):''}
+${x.via.length>1?warning('Vários identificadores VIAF. Confirme a correspondência.'):''}
+${x.id||x.via.length?`<div class="refs">${[...[x.id].filter(Boolean).map(id=>['Wikidata',id,'wikidata']),...x.via.map(id=>['VIAF',id,'viaf'])].map(([label,id,src])=>`<button data-source="${src}" data-ref="${esc(id)}"><span>${icon(src==='viaf'?'globe':'link',15)}${label}</span><b>${esc(id)}</b> ↗</button>`).join('')}</div>`:''}
+<h3>Dados da pessoa</h3>${facts.filter(([,a])=>a?.length).map(args=>fact(...args)).join('')}
 ${pseudoTools(x)}
-<details><summary>Fontes e créditos</summary>${sources(x)}${x.pic?link('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.pic),'Fotografia e licença'):''} ${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia'):''}</details></div>`
+${viaMessage?warning(viaMessage):''}
+${duplicates()}
+<div class="orig"><h3>Fontes</h3>${sources(x)} ${x.wiki?link('https://pt.wikipedia.org/wiki/'+encodeURIComponent(x.wiki),'Wikipédia'):''} ${x.pic?link('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.pic),'Fotografia e licença'):''}</div></div>`
+}
+function localView(){
+return `<div class="sheet empty"><div class="eyebrow">Koha · Pessoa como ${subject?'assunto':'autor'}</div><h1>${esc(local()||'Nova autoridade')}</h1><p>${esc(get(200,'f'))}</p><p>${esc(status||'Pesquise pelo nome ou identificador, ou escolha um campo para começar a editar.')}</p>${nativeView(false)}</div>`
+}
+function nativeView(button=true){
+return `<article><h3>Folha UNIMARC</h3><p>Escolha o campo que pretende editar no Koha.</p>${[['017','Identificadores'],['102','Nacionalidade'],['120','Género'],['200','Forma autorizada'],['300','Nota informativa'],['330','Nota de aplicação'],['340','Atividade'],['400','Variantes'],['500','Relações'],['942','Tipo de autoridade']].filter(([t])=>fields[t]).map(([t,name])=>`<button class="jump" data-edit="${t}"><code>${t}</code><span class="grow">${name}</span> →</button>`).join('')}${button?'<button class="primary" data-jump="0">Pesquisar pessoa</button>':''}</article>`
 }
 function paint(n,x){
-$('#query').hidden=n!==0
+$('#query').hidden=n!==0&&!(n===1&&!x)
 $('#graph').hidden=!x||n!==2
 $('#tools').hidden=n!==2||!x
 main.classList.toggle('profile',n===1&&!!x)
 if(!x||n!==2){$('#graph').innerHTML='';return}
-$('#graph').innerHTML=`<div class="mini"><div class="tiny ${x.pic?'pic':''}">${x.pic?'':initials(x)}</div><div class="grow"><h2>${esc(x.name)}</h2><small>${esc([x.dates,x.id,...x.via.map(v=>'VIAF '+v)].filter(Boolean).join(' · '))}</small></div><button data-jump="1">Ver ficha</button></div>`
+$('#graph').innerHTML=`<div class="mini">${portrait(x,'tiny')}<div class="grow"><h2>${esc(x.name)}</h2><small>${esc([x.dates,x.id,...x.via.map(v=>'VIAF '+v)].filter(Boolean).join(' · '))}</small></div><button data-jump="1">Ver ficha</button></div>`
 $('#tools').innerHTML=['Todos','Novos','Iguais','A rever'].map((t,i)=>`<button class="${i===filterState?'chosen':''}" data-filter="${i}">${i?'<i class="'+['','','gray','orange'][i]+'"></i>':''}${t} <b>${props.filter(p=>!i||kindOf(p)===i).length}</b></button>`).join('')
 }
 function jumpTo(i){
@@ -94,9 +101,17 @@ sh.addEventListener('click',e=>{
 const b=e.target.closest('button')
 if(!b||busy)return
 const {jump,source,filter,fold,example}=b.dataset
-if(jump!=null){show(+jump);if(!+jump)q.select()}
+if(b.dataset.goto!=null)return jumpTo(+b.dataset.goto)
+if(b.dataset.edit){
+scan();expand()
+const t=b.dataset.edit,r=fields[t]?.[0],el=subs(r,t==='340'?'c':'a')[0]
+if(innerWidth<=800)close()
+if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
+return
+}
+if(jump!=null){show(+jump);if(!+jump){q.focus();q.select()}}
 if(source){
-const i=props.findIndex(p=>source==='nick'?p.pseudo:p.src===source)
+const i=props.findIndex(p=>source==='nick'?p.pseudo:p.src===source&&(!b.dataset.ref||p.value===b.dataset.ref))
 if(i<0){msg('Sem proposta para este campo nesta folha.');return}
 msg('');jumpTo(i)
 }
@@ -200,7 +215,44 @@ main:not(.marc) article{border-radius:0;background:none;border:0;border-top:1px 
 @container(max-width:600px){aside{font-size:12px}.group .row{display:block}.group .row .line{margin:3px 0!important}.star{padding:6px 8px}.star b{font-size:12px}.star small{font-size:10px}.sheet{padding:17px}.tools{gap:2px;padding:8px}.tools button{font-size:11px;padding:6px}.type{display:none}#count{font-size:11px}footer{padding:10px;gap:6px}.mini h2{font-size:20px}.mini{padding:2px 12px 13px}}
 @container(max-width:475px){#rail{width:53px;padding:12px 0}nav{padding:0 1px}nav button{font-size:9px}#rail>svg{width:25px}header{padding:14px 10px}header h2{font-size:11px}#close{font-size:10px}main.marc{padding:0 10px}.sky{height:228px}.face{width:64px}.sw{left:19%;top:23%}.sv{left:82%;top:52%}.sp{top:81%}.star{padding:6px}.star b{font-size:11px}.sheet .fact{font-size:12px}.tools i{display:none}.tools button{font-size:10px;padding:5px}.tools b{margin-left:2px}footer{flex-wrap:wrap}#review,#apply{flex:1;font-size:12px;padding:8px 9px}footer #count{flex-basis:100%}.sheet{padding:16px 12px}.sheet h1{font-size:31px}.mini .tiny{display:none}.mini h2{font-size:18px}.mini small{font-size:10px}.mini button{font-size:10px;padding:6px}.sheet .dates{font-size:13px}#query{padding:0 9px 10px}#query button{font-size:11px}.sheet .dest{display:grid}.sheet .dest button{grid-column:auto}.origin{font-size:9px!important}}
 
-</style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><div id="rail">${icon("network",30)}<nav><button>${icon("search")} Procurar</button><button>${icon("user")} Ficha</button><button>${icon("list")} UNIMARC</button><button hidden title="QuickStatements">Exportar</button></nav><span class="brand">RBMO</span></div><header><h2 class="grow">Reconciliador de Autoridade</h2><span class="type">Oeiras</span><button id="close" title="Recolher painel (Esc)">‹ Recolher</button></header><div id="graph" hidden></div><div id="query" class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><div id="msg" role="status"></div><div id="tools" class="tools" hidden></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button><button id="review">Rever campos <span>→</span></button></footer></aside>`
+.bio{display:flex;align-items:center;gap:22px;padding:12px 25px 26px;background:linear-gradient(155deg,#183970 35%,#254d88);color:white}
+.portrait,.thumb,.tiny{position:relative;overflow:hidden;flex:none;display:grid;place-items:center}
+.portrait,.thumb{width:clamp(108px,25cqw,172px);aspect-ratio:4/5;background:#315a94;border-radius:12px;color:#dcecff;font:34px Georgia;border:1px solid #ffffff50}
+.thumb{width:58px;font-size:18px}
+.portrait img,.thumb img,.tiny img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bio h1{font:clamp(28px,6cqw,45px)/1.07 Georgia;letter-spacing:-1px;margin:12px 0}
+.kind{font:600 10px Arial;letter-spacing:1.75px;text-transform:uppercase;color:#bcd8ff}
+.years{font:18px Georgia;color:#e3edff}.desc{margin-top:12px;color:#edf4ff;font-size:13px}
+.sheet{padding:0 23px 20px}.bar,.refs,.refs span,.jump{display:flex;align-items:center;gap:8px}.bar{padding:14px 0;font-size:12px;color:#416086}.bar button,.fact button{font-size:12px;padding:6px 9px}
+.refs{flex-wrap:wrap;margin:2px 0 20px}.refs button{flex:1;background:#edf3fd;border-color:#dae5f7;text-align:left;color:#224780;min-width:116px;font-size:13px}.refs span{font-size:11px;color:#506989;margin-bottom:4px}.refs b{font:600 13px monospace}
+.sheet h3{margin:8px 0 10px;font:22px Georgia}.sheet .fact{grid-template-columns:30% 1fr auto;align-items:center;padding:9px 0}.fact button{border:0;background:transparent;color:#345990;font:12px monospace}
+.orig{border-top:1px solid #dee4ee;padding:6px 0;font-size:12px;color:#426195}.orig a{display:inline-block;margin:2px 7px 3px 0}.orig h3{font:600 12px Arial}.jump{width:100%;border:0;background:none;text-align:left;border-top:1px solid #dfe4eb;border-radius:0;padding:14px 0}
+#accept{background:#274372;color:white}#rail nav{overflow-y:auto;scrollbar-width:thin}
+@container(max-width:450px){.bio{gap:11px;padding:10px 12px 17px}.portrait{width:86px}.bio h1{font-size:25px}.desc{font-size:11px;margin-top:5px}.kind{font-size:9px;letter-spacing:.7px}.sheet{padding:0 12px 12px}.bar{flex-wrap:wrap}.sheet .fact{font-size:12px}.sheet .fact small{font-size:11px}.sheet .fact button{padding:3px}.sheet .dest{display:flex;flex-wrap:wrap}}
+ .sheet.empty{padding:24px 4px}.empty p{color:#586981}.empty article p{display:none}.empty .jump:hover{background:#e5edfc}.empty article h3{margin:0 0 12px}.empty h1{font-size:32px}:host,aside,aside *:not(code):not(svg):not(path),#launch{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important}
+.bio h1,.sheet h1{font-size:clamp(23px,5cqw,32px);font-weight:600;letter-spacing:-.6px;line-height:1.15}
+.mini h2{font-size:20px;letter-spacing:-.3px;font-weight:600}
+.years,.sheet .row strong,.fold,.sheet h3,main:not(.marc) h3{font-size:15px;font-weight:600;letter-spacing:0}
+.sheet .orig h3{font-size:12px}.fold small{font-size:12px}
+.rule .guide summary{font-size:13px;font-weight:600;color:#244a86;padding:4px 0}
+.guidebody{font-size:13px;color:#213b5c;line-height:1.5;padding:14px;background:#fff;border:1px solid #d5dfec;border-radius:9px}
+.guidebody>strong{font-size:15px}.guidebody p{margin:6px 0 12px}.guidebody .attention{background:#edf4ff;padding:8px 10px;border-radius:6px}
+.sample{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;padding:8px 0;border-bottom:1px solid #e4e9f2}
+.sample>span:first-child{grid-column:1/-1;font-weight:600}.sample code{font:12px monospace;align-self:start;padding:2px 5px}
+.sample b{color:#295eaf}.guidebody .key{font-size:12px;color:#53657c}
+@container(max-width:440px){.bio h1{font-size:22px}.mini h2{font-size:16px}.guidebody{padding:10px}}
+.rule43{padding:10px 0;color:#243f65;font-size:13px}
+.rule43 #mode{max-width:62%;font-weight:600}.rule43 .line{flex-wrap:wrap}
+.notice43{margin:9px 0 5px;padding:6px 9px;border-radius:6px;line-height:1.35}
+.notice43.ok{color:#205845;background:#e4f4ed}.notice43.amber{color:#805007;background:#fff0d4}.notice43.red{color:#8f2f34;background:#fbe7e9}
+.rule43 button{padding:7px 10px;font-size:12px}
+#accept43:enabled,#set43{background:#274372;color:white}#accept43:disabled{opacity:1;color:#205845;background:#f2faf6}
+#preview43{margin:9px 0;padding:9px 10px;background:#edf2fa;border-left:3px solid #315f9c;white-space:pre-wrap;overflow-wrap:anywhere;font:600 12px/1.5 monospace!important}
+#manual43{margin:9px 0}#manual43 summary{font-size:12px}
+.manualGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin:9px 0}.manualGrid label{font-size:12px}.manualGrid input{padding:6px;margin-top:3px}
+.caution43{color:#83470b;margin:4px 0}.reason43{line-height:1.4}.guidebody ul{padding-left:17px;font-size:12px}.guidebody li{margin:4px 0}
+.rule43 .guide summary{font-size:13px;font-weight:600;color:#244a86;padding:4px 0}
+</style><button id="launch">Reconciliar　›</button><aside hidden><div id="grip"></div><div id="rail">${icon("network",30)}<nav><button data-tab="1">${icon("user")} Ficha</button><button data-tab="0">${icon("search")} Procurar</button><button data-tab="2">${icon("list")} UNIMARC</button><button data-tab="3" hidden title="QuickStatements">Exportar</button></nav><span class="brand">RBMO</span></div><header><h2 class="grow">Reconciliador de Autoridade</h2><span class="type">Oeiras</span><button id="close" title="Recolher painel (Esc)">‹ Recolher</button></header><div id="graph" hidden></div><div id="query" class="line"><input id="q" placeholder="Nome, QID ou VIAF" aria-label="Pesquisar pessoa"><button class="primary" id="search">Pesquisar</button></div><div id="msg" role="status"></div><div id="tools" class="tools" hidden></div><main></main><footer><button id="undo">Desfazer</button><span class="grow muted" id="count"></span><button class="primary" id="apply">Transferir tudo →</button><button id="review">Rever campos <span>→</span></button></footer></aside>`
 const main=$('main'),q=$('#q'),msg=s=>$('#msg').textContent=s
 let tab=0,token=0,list=[],person=null,props=[],undo=[],batch=null,busy=false,status='',dupes=[],draft='',rule='',filter='',last=''
 const WD='https://www.wikidata.org/',via='https://viaf.org/viaf/',link=(url,s)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(s)} ↗</a>`
@@ -218,7 +270,7 @@ return data
 function candidate(e){
 const pt=l=>/^pt(?:-pt|-br)?$/i.test(l||'')
 const forms=uniq([...Object.entries(e.aliases||{}).filter(([l])=>pt(l)).flatMap(([,a])=>a.map(v=>v.value)),...claims(e,'P1477').filter(v=>pt(v.language)).map(v=>v.text)])
-return {forms,e,id:e.id,name:label(e),desc:e.descriptions?.pt?.value||e.descriptions?.en?.value||'',dates:dates(e,'P569','P570'),via:uniq(claims(e,'P214').filter(v=>/^\d+$/.test(v))),aliases:Object.values(e.aliases||{}).flat().map(x=>x.value),pseudo:claims(e,'P742'),birth:claims(e,'P1477').map(x=>x.text)}
+return {forms,e,pic:claims(e,"P18")[0],id:e.id,name:label(e),desc:e.descriptions?.pt?.value||e.descriptions?.en?.value||'',dates:dates(e,'P569','P570'),via:uniq(claims(e,'P214').filter(v=>/^\d+$/.test(v))),aliases:Object.values(e.aliases||{}).flat().map(x=>x.value),pseudo:claims(e,'P742'),birth:claims(e,'P1477').map(x=>x.text)}
 }
 async function wikidata(s){
 let a=[]
@@ -329,20 +381,37 @@ if(e?.name==='SyntaxError')return 'resposta inválida'
 return /^HTTP \d+|^formato inesperado/.test(e?.message)?e.message:'sem resposta acessível'
 }
 let snapshot=null
-async function search(){snapshot=null;clearTimeout(timer);
+async function search(initial=false){initial=initial===true;snapshot=null;clearTimeout(timer);
 scan();let s=q.value.trim().replace(/^viaf\s*:?\s*/i,'')
 if(!s||busy)return
 wdState="pending";viaMessage=""
-const t=++token;last=s;person=null;props=[];list=[];dupes=[];draft='';status='A pesquisar…';msg('');show(0)
+const t=++token;last=s;person=null;props=[];list=[];dupes=[];draft='';status='A pesquisar…';msg('');show(initial?1:0)
 const wdTask=Promise.resolve().then(()=>wikidata(s))
 const viaTerm=/^Q\d+$/i.test(s)?wdTask.then(rows=>rows.find(x=>x.id===s.toUpperCase())?.name||local(),()=>local()):Promise.resolve(s)
 const viaTask=viaTerm.then(name=>name?(viaf(name)):[])
-let results=await Promise.allSettled([wdTask,viaTask,localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
+const combined=Promise.allSettled([wdTask,viaTask,localMatches(/^Q?\d+$/i.test(s)?local()||s:s)])
+let preview=null
+try{
+const found=(await wdTask).filter(x=>matches(x,s))
+if(t!==token)return
+if(tab===(initial?1:0)&&found.length===1){
+const x=found[0],byId=/^Q\d+$/i.test(s)||/^\d+$/.test(s)
+if(byId||norm(s)===norm(x.name)){
+x.linked=ids('wikidata').includes(x.id)||x.via.some(v=>ids('viaf').includes(v))
+x.pending=!x.linked&&!byId
+preview=x
+list=found;status='A verificar o VIAF e o Koha…'
+choose(x,t)
+}
+}
+if(!preview&&tab===(initial?1:0)){list=found;status='A verificar o VIAF e o Koha…';show(0)}
+}catch{}
+const results=await combined
 if(t!==token)return
 const name=await viaTerm
 if(t!==token)return
 snapshot={name,s,results}
-mergeResults(results,s,name)
+mergeResults(results,s,name,true)
 }
 async function retryVia(){
 if(!snapshot||busy)return
@@ -355,7 +424,7 @@ if(t!==token||term()!==s)return
 results[1]=response
 mergeResults(results,s,name)
 }
-function mergeResults(results,s,name){
+function mergeResults(results,s,name,keep=false){
 viaMessage=''
 let [w,v,k]=results.map(r=>r.value||[]);dupes=k
 w=w.filter(x=>matches(x,s)).map(x=>({...x,confirmed:[]}))
@@ -379,30 +448,135 @@ if(results[2].status==='rejected')status+=' · Koha sem resposta'
 if(!name)viaMessage='Sem nome para consultar o VIAF.'
 else if(results[1].status==='fulfilled'&&!v.length)viaMessage='Sem correspondência direta no VIAF.'
 if(results[1].status==='rejected')viaMessage='Consulta direta ao VIAF falhou ('+failure(results[1].reason)+').'
-show(0)
+if(person){
+const hit=list.find(x=>x.id&&x.id===person.id)
+if(hit){person.confirmed=hit.confirmed;person.matched=hit.matched}
 }
-function split(name,mode='auto',family=[]){
-let w=name.trim().split(/\s+/),n=w.length-1,rule='Confirmar a palavra de ordem.',fixed=name.match(/(?:Castelo Branco|Corte Real|Espírito Santo|São Paulo|Santa Maria)$/i)
-if(name.includes(',')){let [a,b]=name.split(/,\s*/);return {a,b,rule:'Forma invertida'}}
-if(/^[^,]+ [IVXLCDM]+$/.test(name))return {a:name,b:'',rule:'Numeração romana · confirmar a ordem direta e o título.'}
-if(mode==='direta'||n===0||/^Leonardo da Vinci$/i.test(name))return {a:name,b:'',rule:'Ordem direta · confirmar a forma consagrada.'}
-if(mode==='zh'){
-let a=family.find(x=>name.startsWith(x))||w[0];return {a,b:name.slice(a.length).trim(),rule:'Chinês · confirmar se o apelido precede o nome pessoal.'}
+if(keep&&tab===2)return
+if(tab===1&&person){const scroll=main.scrollTop;show(1);main.scrollTop=scroll}
+else show(0)
 }
-if(mode==='es'){
-if(n>1)n--
-if(n>1&&/^(de|del|la|las|los)$/i.test(w[n]))n--
-if(n>1&&/^(y|i)$/i.test(w[n]))n--
-rule='Espanhol · confirmar o primeiro apelido e conservar o segundo.'
-}else if(mode==='it'){
-if(n>1&&/^(da|di|del|de|della|dalla|lo|la|dei|degli)$/i.test(w[n-1]))n--
-rule='Italiano · verificar prefixo, época e apelidos compostos.'
-}else if(fixed)n=w.length-fixed[0].split(' ').length
-else if(n>1&&/^(filho|neto|júnior|sobrinho)$/i.test(w[n]))n--
-if(mode==='pt')rule='Português · verificar apelidos compostos e termos de parentesco.'
-const fam=family.sort((a,b)=>b.length-a.length).find(x=>name.endsWith(' '+x))
-if(fam&&mode==='auto')n=w.length-fam.split(' ').length
-return {a:w.slice(n).join(' '),b:w.slice(0,n).join(' '),rule}
+const EntryRules=(()=>{
+const groups={"Deteção": {"auto": "Automática"}, "Tradições ibéricas e brasileira": {"pt": "Portuguesa", "br": "Brasileira", "es": "Espanhola", "ca": "Catalã"}, "Europa Ocidental": {"fr": "Francesa", "it": "Italiana", "de": "Alemã", "nl": "Neerlandesa", "en": "Inglesa", "ga": "Irlandesa"}, "Europa Central e Oriental": {"hu": "Húngara", "ru": "Russa", "pl": "Polaca", "sl": "Outras tradições eslavas"}, "Europa Nórdica": {"is": "Islandesa", "nord": "Outras tradições nórdicas"}, "Ásia Oriental e Sudeste Asiático": {"zh": "Chinesa", "ja": "Japonesa", "ko": "Coreana", "vi": "Vietnamita"}, "Outras tradições": {"ar": "Árabe", "he": "Hebraica", "fa": "Persa", "in": "Indiana"}, "Formas especiais": {"direta": "Ordem direta", "royal": "Soberanos", "relig": "Papas e nomes religiosos", "noble": "Títulos nobiliárquicos", "classic": "Autores clássicos e medievais", "initial": "Iniciais"}, "Identidades": {"pseudo": "Pseudónimos", "hetero": "Heterónimos", "stage": "Nomes artísticos"}, "Exceções": {"manual": "Definição manual"}},labels=Object.assign({},...Object.values(groups))
+const cc={PT:'pt',BR:'br',ES:'es',CO:'es',MX:'es',AR:'es',CL:'es',PE:'es',UY:'es',VE:'es',CU:'es',FR:'fr',DE:'de',AT:'de',NL:'nl',IT:'it',GB:'en',US:'en',IE:'ga',HU:'hu',RU:'ru',PL:'pl',IS:'is',NO:'nord',DK:'nord',SE:'nord',CN:'zh',TW:'zh',JP:'ja',KR:'ko',KP:'ko',VN:'vi',IL:'he',IR:'fa',IN:'in'}
+const langs=Object.fromEntries('pt es ca fr de nl it en ga hu ru pl is zh ja ko vi ar he fa'.split(' ').map(k=>[k,k]))
+const region={br:'pt',us:'en'}
+const titleModes=['royal','relig','noble','classic','stage','is','direta']
+const review=['ar','fa','he','in','sl','nord','pseudo','hetero','stage','initial','royal','relig','noble','classic','manual','is']
+function detect(x){
+const name=x.name.trim(),n=norm(name),facts=[],warn=[],countries=uniq((x.countries||[]).map(v=>cc[v.code])),mother=uniq((x.mother||[]).map(v=>langs[v.iso])),written=uniq((x.languages||[]).map(v=>langs[v.iso]))
+const text=arr=>uniq((arr||[]).map(v=>v.text||v)).join(', ')
+function note(label,v){if(v)facts.push(label+' · '+v)}
+note('Apelido (P734)',text(x.family));note('Nome próprio (P735)',text(x.given));note('Nome original (P1559)',text(x.native));note('Língua materna (P103)',text(x.mother));note('Línguas usadas (P1412)',text(x.languages));note('Cidadania (P27)',text(x.countries));note('Título (P97)',text(x.titles));note('Cargo (P39)',text(x.roles));note('Ocupação (P106)',text(x.jobs));note('Nascimento (P569)',x.dates?.split('-')[0]);note('Nome de nascimento (P1477)',text(x.birth));note('Pseudónimo (P742)',text(x.pseudo))
+let country=countries.length===1?countries[0]:'',lang=mother.length===1?mother[0]:written.length===1?written[0]:''
+let mode=lang||country||'auto'
+if(country==='br'&&lang==='pt')mode='br'
+if(country&&lang&&lang!==(region[country]||country)&&!(country==='es'&&lang==='ca'))warn.push('Língua e cidadania sugerem convenções diferentes.')
+if(countries.length>1||mother.length>1)warn.push('Há mais de uma tradição possível.')
+const job=norm(text([...(x.roles||[]),...(x.jobs||[])]))
+const numeral=/\s[IVXLCDM]+$/.test(name)
+if(/\b(papa|pope|pontifice)\b/.test(job)||/^papa /.test(n))mode='relig'
+else if(/\b(rei|rainha|king|queen|imperador|emperor)\b/.test(job)||numeral)mode='royal'
+else if(/^(conde|duque|marques|visconde|bar[aã]o) (de|da|do) /.test(n))mode='noble'
+else if(x.pseudo?.some(v=>norm(v)===n))mode='pseudo'
+else if(/^leonardo da vinci$/.test(n))mode='classic'
+else if(!name.includes(' '))mode='direta'
+else if(mode==='auto'&&/\bvan (der |den )?/i.test(name))mode='nl'
+else if(mode==='auto'&&/\bvon /i.test(name))mode='de'
+else if(mode==='auto'&&/\b\p{L}\./u.test(name))mode='initial'
+if(x.titles?.length&&mode!=='noble')warn.push('Confirme se a entrada se faz pelo título ou pelo nome civil.')
+if(numeral)warn.push('Verifique a numeração e a dignidade antes de separar $d e $c.')
+if(/^\d{3,4}-/.test(x.dates||'')&&Number(x.dates.split('-')[0])<1600)warn.push('Nome histórico. Confirme a forma consagrada na BNP.')
+if(/(?:^|\s)\p{L}\./u.test(name))warn.push('Iniciais presentes. Verifique o desenvolvimento antes de usar $g.')
+return {mode,facts,warn}
+}
+function propose(x,selected='auto'){
+const d=detect(x),mode=selected==='auto'?d.mode:selected
+let name=x.name.trim(),w=name.split(/\s+/),cut=w.length-1,reason='',a='',b='',c='',num='',level=1
+const family=uniq(x.family||[]).sort((a,b)=>b.length-a.length)
+const last=family.find(f=>norm(name).endsWith(' '+norm(f))),first=family.find(f=>norm(name).startsWith(norm(f)+' '))
+const oriental=['hu','zh','ja','ko','vi'].includes(mode)
+const direct=titleModes.includes(mode)
+const suffix=(k)=>{a=w.slice(k).join(' ');b=w.slice(0,k).join(' ')}
+const parts=name.match(/^(.+?)\s+([IVXLCDM]+)$/)
+const fixed=name.match(/(?:Castelo Branco|Corte Real|Espírito Santo|São Paulo|Santa Maria|Almada Negreiros)$/i)
+if(mode==='manual'){a=get(200,'a')||name;b=get(200,'b');c=get(200,'c');num=get(200,'d');reason='Construção manual a partir da folha ou do nome completo.';level=2}
+else if(mode==='noble'){const m=name.match(/^(.+?\s+d[aeo]s?)\s+(.+)$/i);a=m?.[2]||name;c=m?.[1]||'';reason='Verifique o elemento distintivo do título e a forma preferida.';level=2}
+else if(parts&&['royal','relig','direta'].includes(mode)){a=parts[1].replace(/^(Papa|D\.)\s+/i,'');num=parts[2];reason='Numeração separada do nome. Complete o qualificativo se documentado.';level=2}
+else if(name.includes(',')){[a,b]=name.split(/,\s*/);reason='O nome já apresenta uma vírgula. Confira a separação.';level=1}
+else if(direct||w.length===1){a=name;reason=mode==='is'?'Possível patronímico. Confirme a ordem direta.':'Verifique se a forma completa deve ficar em $a.';level=review.includes(mode)||!name.includes(' ' )&&/\p{Script=Han}/u.test(name)?2:1}
+else if(oriental){
+if(last||first){if(last)suffix(w.length-last.split(/\s+/).length);else{let k=first.split(/\s+/).length;a=w.slice(0,k).join(' ');b=w.slice(k).join(' ')}reason='Apelido localizado pelo valor de P734. Confira a ordem da forma romanizada.'}
+else {if(mode==='ja')suffix(cut);else{a=w[0];b=w.slice(1).join(' ')}reason='Ordem apenas provável. Confirme o apelido e a romanização.';level=2}
+}
+else if(['pt','br'].includes(mode)&&fixed){suffix(w.length-fixed[0].split(' ').length);reason='Expressão composta preservada como palavra de ordem.'}
+else if(['pt','br'].includes(mode)&&/^(filh[oa]|netto?|nett?a|neto|j[uú]nior|sobrinh[oa])$/i.test(w[cut])&&cut>1){suffix(cut-1);reason='O termo de parentesco acompanha o apelido anterior.'}
+else if(['es','ca'].includes(mode)){
+if(cut>2&&/^(y|i)$/i.test(w[cut-1]))cut-=2
+else if(last&&last.includes(' '))cut=w.length-last.split(' ').length
+else if(cut>1)cut--
+suffix(cut);reason='Confirme o início do primeiro apelido. Conserve o segundo quando documentado.'
+if(!last&&w.length>3)level=2
+}
+else if(['fr','it','ga','en','de','nl'].includes(mode)){
+const rx={fr:/^(le|la|les|du|des)$/i,it:/^(da|di|del|de|della|dalla|lo|la|dei|degli|delle|dal)$/i,ga:/^(ó|mac|ní|nic|ua)$/i,en:/^(le|van|de|von)$/i,de:/^(zum|zur|vom)$/i,nl:/^$/}
+if(cut>1&&rx[mode].test(w[cut-1]))cut--
+else if(mode==='fr'&&/^d['’]/i.test(w[cut])){a=w[cut].slice(2);b=w.slice(0,cut).join(' ')+' '+w[cut].slice(0,2)}
+else if(last&&last.includes(' ')&&!['fr','de','nl'].includes(mode))cut=w.length-last.split(/\s+/).length
+if(!a)suffix(cut)
+reason='Confira as partículas e os limites do apelido na forma documentada.'
+if(mode==='nl'&&/\bvan\b/i.test(name))reason='Na convenção neerlandesa proposta, van acompanha o nome próprio em $b.'
+}
+else if(last){suffix(w.length-last.split(/\s+/).length);reason='A sequência final coincide com o apelido documentado em P734.'}
+else {suffix(cut);reason='Separação provisória pelo último elemento. Confirme a forma de entrada.';if(mode==='auto'||review.includes(mode))level=2}
+if(review.includes(mode))level=Math.max(level,1)
+if(mode==='auto'&&x.head&&selected==='auto'&&x.head.a){a=x.head.a;b=x.head.b||'';reason='Divisão indicada pelo VIAF. Confirme os elementos.';level=1}
+if(x.head&&selected==='auto'&&x.head.a&&norm(x.head.a)!==norm(a))d.warn.push('A palavra de ordem do VIAF difere da proposta.')
+if(family.length>1)d.warn.push('Há vários apelidos documentados.')
+if(!a){a=name;b='';level=2}
+const given=uniq(x.given||[]).some(v=>norm(v)===norm(b))
+if(level===1&&family.length===1&&norm(family[0])===norm(a)&&given&&!review.includes(mode)&&!d.warn.length&&selected==='auto'&&b)level=0
+if(level===0)reason='O apelido e o nome próprio coincidem com P734 e P735.'
+if(d.warn.length)level=Math.max(level,1)
+if(selected!=='auto'&&selected!==d.mode)d.warn.push('Regra escolhida manualmente. Sugestão inicial: '+labels[d.mode]+'.')
+return {a,b,c,d:num,mode,level,reason,facts:d.facts,warn:uniq(d.warn),suggested:d.mode}
+}
+return {groups,labels,propose}
+})()
+let proposal=null,validated=false
+const entryField=p=>p.t==='200'&&'abcdg'.includes(p.k)
+const blocked=p=>entryField(p)&&!validated
+const proposed=k=>props.find(p=>p.t==='200'&&p.k===k)?.value||''
+function currentName(){
+const a=proposed('a'),b=proposed('b'),d=proposed('d'),c=proposed('c')
+return '200 #'+(b?'1':'0')+'  $a '+a+(b?'  $b '+b:'')+(d?'  $d '+d:'')+(c?'  $c '+c:'')
+}
+function selector43(x){
+const h=proposal,caption=['Proposta automática','Validar a forma','Intervenção manual'][h.level]
+const level=validated?'ok':h.level===2?'red':'amber'
+return `<div class="rule43"><div class="line"><label class="grow" for="mode">Forma de entrada</label><select id="mode">${Object.entries(EntryRules.groups).map(([group,modes])=>`<optgroup label="${group}">${Object.entries(modes).map(([v,t])=>`<option value="${v}" ${x.mode===v?'selected':''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></div>
+<div class="notice43 ${level}"><b>${validated&&h.level?'Validada':caption}</b> · ${EntryRules.labels[h.mode]}</div>
+<div class="reason43">${esc(h.reason)}</div>${h.warn.map(t=>`<div class="caution43">${esc(t)}</div>`).join('')}
+<div id="preview43">${esc(currentName())}</div>
+<div class="line"><button id="accept43" ${validated?'disabled':''}>${validated?'✓ Forma aceite':h.level===2?'Rever subcampos':'Validar proposta'}</button><button id="edit43">Ajustar nome</button></div>
+<details id="manual43" ${x.mode==='manual'?'open':''}><summary>Editar subcampos do 200</summary><div class="manualGrid">${[['a','Palavra de ordem'],['b','Restante nome'],['d','Numeração'],['c','Qualificativo']].map(([k,t])=>`<label>$${k} · ${t}<input data-name43="${k}" value="${esc(proposed(k))}"></label>`).join('')}</div><button id="set43">Usar esta forma</button></details>
+${guidance(h.mode)}
+</div>`
+}
+function rebuild43(mode,custom){
+const prior=props.slice()
+person.mode=mode;person.adjusted=custom
+build()
+for(const p of props){
+const old=prior.find(v=>p.variant?v.original===p.original:v.t===p.t&&v.k===p.k&&v.src===p.src&&v.value===p.value)
+if(old&&(!entryField(p)||p.value===old.value))Object.assign(p,old)
+}
+}
+function verify43(){
+if(!proposed('a')){msg('Preencha a palavra de ordem.');return false}
+if(proposed('d')&&!/^[IVXLCDM]+$/i.test(proposed('d'))){msg('Verifique a numeração romana em $d.');return false}
+if(!proposed('b')&&get(200,'b')){msg('O 200 $b já está preenchido. Reveja a folha antes de mudar para ordem direta.');return false}
+validated=true;msg('Forma validada no painel. O registo ainda não foi alterado.');return true
 }
 function option(t,v){
 const el=subs(fields[t]?.[0],'a')[0]
@@ -411,43 +585,54 @@ if(el.tagName!=='SELECT')return null
 const choices=all('option',el).filter(o=>o.value&&!o.disabled&&[v.text,v.code].filter(Boolean).some(x=>norm(x)===norm(o.text)||t==='102'&&norm(x)===norm(o.value)))
 return choices.length===1?choices[0].value:null
 }
-async function choose(x){
-let t=++token;draft='';msg('');person=null;props=[];show(1);msg('A consultar a autoridade…')
-if(x.e){
-const e=x.e,ps=['P27','P21','P106','P101','P734','P19','P20','P39'],keys=uniq(ps.flatMap(p=>refs(e,p)))
+async function choose(x,t=token){
+if(arguments.length===1)x.pending=false
+draft='';msg('');person=x;props=[];x.mode='auto';x.adjusted=null;build();show(1)
+if(x.e&&!x.loaded)msg('A completar a ficha…')
+if(x.e&&!x.loaded){
+const e=x.e,ps=['P27','P21','P106','P101','P734','P19','P20','P39','P735','P103','P1412','P97'],keys=uniq(ps.flatMap(p=>refs(e,p)))
 let data={}
 try{data=await entities(keys,true)}catch{if(t===token)msg('Dados complementares indisponíveis.')}
-if(t!==token)return
-let values=p=>refs(e,p).map(id=>({id,text:label(data[id]),code:claims(data[id],'P297')[0]})).filter(v=>v.text||v.code)
+if(t!==token||person!==x)return
+let values=p=>refs(e,p).map(id=>({id,text:label(data[id]),code:claims(data[id],'P297')[0],iso:claims(data[id],'P218')[0]})).filter(v=>v.text||v.code)
 x.countries=values('P27');x.sex=values('P21').map(v=>({...v,text:({Q6581097:'Masculino',Q6581072:'Feminino'})[v.id]||v.text}))
-x.roles=values('P39');x.jobs=values('P106');x.areas=values('P101');x.family=values('P734').map(v=>v.text)
+x.given=values('P735').map(v=>v.text);x.native=claims(e,'P1559').map(v=>v.text);x.mother=values('P103');x.languages=values('P1412');x.titles=values('P97');x.roles=values('P39');x.jobs=values('P106');x.areas=values('P101');x.family=values('P734').map(v=>v.text)
 x.places=['P19','P20'].map(p=>values(p).map(v=>v.text).join(', '));x.active=dates(e,'P2031','P2032')
 x.pic=claims(e,'P18')[0];x.wiki=e.sitelinks?.ptwiki?.title
 x.ambiguous=['P569','P570'].some(p=>year(e,p).length>1)
 }
-if(t!==token)return
-if($('#msg').textContent.includes('consultar'))msg('')
+if(t!==token||person!==x)return
+x.loaded=true;if($('#msg').textContent.includes('completar'))msg('')
 person=x
-const codes=uniq((x.countries||[]).map(v=>v.code))
-x.mode=codes.length===1?({PT:'pt',BR:'pt',IT:'it',ES:'es',CO:'es',MX:'es',AR:'es',CL:'es',PE:'es',UY:'es',VE:'es',CN:'zh',TW:'zh'})[codes[0]]||'auto':'auto'
-build();show(1)
+if(tab!==2){build();if(tab===1)show(1)}
+else if(!busy){
+const prior=props.slice(),restore=rememberPosition(null)
+build()
+for(const p of props){
+const prev=prior.find(v=>v.t===p.t&&v.k===p.k&&v.src===p.src&&v.original===p.original&&(!p.src||v.value===p.value))
+if(prev&&(!entryField(p)||prev.value===p.value))Object.assign(p,prev)
+}
+show(2);restore()
+}
 }
 function build(){
 scan();props=[]
-let x=person,h=x.head||split(x.name,x.mode,x.family),add=(t,k,title,value,opt={})=>{
+let x=person,h=EntryRules.propose(x,x.mode)
+if(x.adjusted)Object.assign(h,x.adjusted,{level:2,reason:'Forma ajustada pelo catalogador.'})
+proposal=h;validated=h.level===0
+let add=(t,k,title,value,opt={})=>{
 t=String(t)
 if(!fields[t]||!value||!subs(fields[t][0],k).length)return
 props.push({t,k,title,value,...opt})
 }
-rule=h.rule||'Forma proposta pelo VIAF'
+rule=h.reason
 add('017','a','Wikidata',x.id,{src:'wikidata'})
 for(let v of x.via)add('017','a','VIAF',v,{src:'viaf',manual:x.via.length>1})
 for(let [t,title,arr] of [['102','Nacionalidade',x.countries],['120','Género',x.sex]])for(let v of arr||[])add(t,'a',title,v.text||v.code,{coded:v,manual:arr.length>1})
 add(200,'a','Palavra de ordem',h.a);add(200,'b','Restante nome',h.b)
 add(200,'f','Datas',x.dates)
-if(x.roles?.length)add(200,'c','Distinção a validar',x.roles[0].text,{manual:true})
-const roman=h.a?.match(/^(.+?) ([IVXLCDM]+)$/)
-if(roman&&!h.b){props.find(p=>p.t==='200'&&p.k==='a').value=roman[1];add(200,'d','Numeração',roman[2])}
+add(200,'d','Numeração',h.d)
+add(200,'c','Qualificativo',h.c)
 const full=x.birth.find(n=>n&&x.name.includes('.')&&n.endsWith(h.a)&&n!==x.name)
 if(full)add(200,'g','Nome desenvolvido',full.slice(0,-h.a.length).trim(),{manual:true})
 for(const [k,title,arr] of [['c','Profissão',x.jobs],['d','Área de atividade',x.areas]])add(340,k,title,arr?.map(v=>v.text).join(', '))
@@ -457,7 +642,7 @@ let seen=new Set([norm(x.name),norm(h.a+' '+(h.b||''))])
 for(let s of uniq([...x.pseudo,...(x.forms||[])])){
 if(!s||seen.has(norm(s)))continue
 seen.add(norm(s))
-let z=split(s,x.mode),pseudo=x.pseudo.some(v=>norm(v)===norm(s))
+let pseudo=x.pseudo.some(v=>norm(v)===norm(s)),z=EntryRules.propose({name:s},pseudo||['manual','royal','relig','noble','classic','stage','hetero','initial'].includes(h.mode)?'auto':h.mode)
 add(pseudo&&!fields[400]?500:400,'a',pseudo?'Pseudónimo':x.birth.includes(s)?'Nome de nascimento':'Variante',z.a,{b:z.b||'',variant:true,pseudo,original:s,manual:true})
 }
 }
@@ -477,7 +662,7 @@ if(t==='340'&&get(340,'9')&&get(340,'9')!==WD+'entity/'+person.id)return 'Rever'
 return 'Novo'
 }
 const conflict=()=>!!person&&((ids('wikidata').length>0&&person.id&&!ids('wikidata').includes(person.id))||person.via.length&&ids('viaf').length&&!person.via.some(v=>ids('viaf').includes(v)))||props.some(p=>state(p)==='Diverge'&&(p.src||p.t==='200'))||person?.ambiguous
-function eligible(){return props.filter(p=>(!filterState||kindOf(p)===filterState)&&state(p)==='Novo'&&(!p.manual||p.checked)&&!p.skip)}
+function eligible(){return props.filter(p=>!blocked(p)&&(!filterState||kindOf(p)===filterState)&&state(p)==='Novo'&&(!p.manual||p.checked)&&!p.skip)}
 function counts(){
 const n=eligible().length
 $('#count').textContent=person?n+(n===1?' selecionado':' selecionados'):''
@@ -487,7 +672,7 @@ const sheet=tab===1&&!!person
 $('#review').hidden=!sheet
 $('#undo').hidden=sheet&&!undo.length
 if(sheet)$('#count').textContent=props.filter(p=>state(p)==='Novo').length+' propostas novas'
-$('footer').hidden=!sheet&&tab!==2&&!undo.length;$('#apply').hidden=tab!==2
+$('footer').hidden=!sheet&&!(tab===2&&person)&&!undo.length;$('#apply').hidden=tab!==2||!person
 }
 const warning=s=>`<div class="warn">${esc(s)}</div>`,sources=x=>[x.id&&link(WD+'wiki/'+x.id,x.id),...x.via.map(v=>link(via+v,'VIAF '+v+(x.id&&!x.confirmed?.includes(v)?' · via Wikidata':' · consulta direta')))].filter(Boolean).join('　')
 function card(x){
@@ -495,8 +680,8 @@ let pic=x.pic?`<img class="avatar" alt="" src="https://commons.wikimedia.org/wik
 return `<article><div class="line">${pic}<div class="grow"><h2>${esc(x.name)}</h2>${esc(x.dates)}<div class="muted">${esc(x.desc)}</div></div></div><div class="row">${sources(x)}</div>${x.via.length>1?warning('Vários VIAF. Confirme e escolha apenas um.'):''}${x.ambiguous?warning('Datas contraditórias no Wikidata.'):''}</article>`
 }
 function renderProp(p,i){
-const s=state(p),ok=s==='Novo',old=get(p.t,p.k)
-return `<div class="row" data-i="${i}" data-state="${s}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.k==='9'?p.value.replace('https://www.',''):p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':'Rever'}</button></div>${p.pseudo&&fields[400]&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
+const s=state(p),ok=s==='Novo'&&!blocked(p),old=get(p.t,p.k)
+return `<div class="row" data-i="${i}" data-state="${s}"><div class="line"><code>${p.t} $${p.k}</code><strong class="grow">${p.title}</strong><small>${s}</small>${ok?`<input type="checkbox" aria-label="Incluir na transferência" style="width:auto" ${(p.manual?p.checked:!p.skip)?'checked':''}>`:''}</div>${s==='Diverge'?`<small>Koha · ${esc(p.src?ids(p.src).join(', '):old)}</small>`:''}<div class="line" style="margin-top:5px">${p.src||p.coded||p.k==='9'?`<span class="grow">${esc(p.k==='9'?p.value.replace('https://www.',''):p.value)}</span>`:`<input aria-label="${p.title}" data-key="value" value="${esc(p.value)}">`}${p.variant?`<input aria-label="Restante nome" data-key="b" value="${esc(p.b)}">`:''}<button data-put="${i}" title="Transferir ${p.t} $${p.k}" ${ok?'':'disabled'}>${s==='Coincide'?'✓':ok?'Enviar →':blocked(p)?'Validar':'Rever'}</button></div>${p.pseudo&&fields[400]&&fields[500]?`<div class="dest"><button data-dest="400" aria-pressed="${p.t==='400'}">400 · Variante</button><button data-dest="500" aria-pressed="${p.t==='500'}">500 · Relação</button></div>`:''}</div>`
 }
 function pseudoTools(x){
 return uniq(x.pseudo).map(name=>{
@@ -505,15 +690,29 @@ const actions=i<0?'':['400','500'].filter(t=>fields[t]&&subs(fields[t][0],'a').l
 return `<div class="row"><small>Pseudónimo</small><div><strong>${esc(name)}</strong></div><div class="dest">${actions}</div></div>`
 }).join('')
 }
-function show(n=tab){lit?.classList.remove('rbmo-preview-field');
+function guidance(mode){
+const guides={...{"br": ["Brasileira", "Identifique o último apelido e conserve o termo de parentesco quando fizer parte dele.", "Filho, Júnior ou Neto podem ter outras funções. Confirme a forma usada na obra.", [["João Cabral de Melo Neto", "Melo Neto", "João Cabral de"], ["Jorge Amado", "Amado", "Jorge"], ["Carlos Drummond de Andrade", "Andrade", "Carlos Drummond de"]]], "ca": ["Catalã", "Mantenha os dois apelidos e a conjunção i em $a quando a forma documentada os inclui.", "Não acrescente um segundo apelido ausente da fonte. Confirme a forma preferida.", [["Joan Miró i Ferrà", "Miró i Ferrà", "Joan"], ["Antoni Gaudí i Cornet", "Gaudí i Cornet", "Antoni"], ["Mercè Rodoreda", "Rodoreda", "Mercè"]]], "fr": ["Francesa", "Em geral, de ou d’ ficam com o nome próprio. Conserve o artigo ou a contração que inicia o apelido, como Le, La, Du ou Des.", "A sequência de La exige que se identifique a função de cada palavra. Verifique a tradição associada à pessoa.", [["Charles de Gaulle", "Gaulle", "Charles de"], ["Jean de La Fontaine", "La Fontaine", "Jean de"], ["Joachim Du Bellay", "Du Bellay", "Joachim"]]], "de": ["Alemã", "Em geral, a preposição von ou van fica no final de $b. Uma contração como zum pode integrar a palavra de ordem.", "Confirme a grafia e a tradição de uso. Verifique as partículas compostas e os títulos.", [["Ludwig van Beethoven", "Beethoven", "Ludwig van"], ["Johann Wolfgang von Goethe", "Goethe", "Johann Wolfgang von"], ["Thomas Mann", "Mann", "Thomas"]]], "nl": ["Neerlandesa", "No uso neerlandês dos Países Baixos, partículas separadas como van, de ou van der ficam geralmente no fim de $b.", "Não generalize esta prática à Bélgica ou a famílias que adotaram outra convenção.", [["Vincent van Gogh", "Gogh", "Vincent van"], ["Johannes Vermeer", "Vermeer", "Johannes"], ["Edsger W. Dijkstra", "Dijkstra", "Edsger W."]]], "en": ["Inglesa", "Use o apelido documentado, conservando hífen e partículas que integrem a forma usada.", "Confirme apelidos compostos e nomes artísticos. Não desenvolva iniciais por inferência.", [["George Bernard Shaw", "Shaw", "George Bernard"], ["Virginia Woolf", "Woolf", "Virginia"], ["Ursula K. Le Guin", "Le Guin", "Ursula K."]]], "ga": ["Irlandesa", "Conserve os prefixos que integram o apelido, incluindo Ó, O’, Mac e Ní.", "Verifique a forma em irlandês ou inglês. Preserve espaços, apóstrofos e acentos da fonte.", [["Seán O’Casey", "O’Casey", "Seán"], ["Flann O’Brien", "O’Brien", "Flann"], ["Máirtín Ó Cadhain", "Ó Cadhain", "Máirtín"]]], "hu": ["Húngara", "Na ordem húngara, o apelido precede frequentemente o nome pessoal. Registe o apelido em $a e o nome pessoal em $b.", "A edição traduzida pode inverter a sequência. Compare com a forma original e o apelido documentado.", [["Bartók Béla", "Bartók", "Béla"], ["Liszt Ferenc", "Liszt", "Ferenc"], ["Kertész Imre", "Kertész", "Imre"]]], "ru": ["Russa", "Use o apelido em $a. Mantenha o patronímico com o nome pessoal em $b quando ambos figuram na forma escolhida.", "Verifique a romanização e a forma portuguesa estabelecida. Os exemplos ilustram a divisão de nomes já romanizados.", [["Lev Nikolaevich Tolstoy", "Tolstoy", "Lev Nikolaevich"], ["Anton Pavlovich Chekhov", "Chekhov", "Anton Pavlovich"], ["Anna Akhmatova", "Akhmatova", "Anna"]]], "pl": ["Polaca", "Use a forma documentada do apelido, preservando diacríticos e hífen.", "Verifique a ordem do nome e a eventual presença de um apelido duplo.", [["Wisława Szymborska", "Szymborska", "Wisława"], ["Olga Tokarczuk", "Tokarczuk", "Olga"], ["Maria Skłodowska-Curie", "Skłodowska-Curie", "Maria"]]], "sl": ["Outras tradições eslavas", "Identifique primeiro a língua e a convenção específica da autoridade.", "Esta categoria abrange tradições distintas. Reveja a grafia e a estrutura antes de aceitar.", [["Milan Kundera", "Kundera", "Milan"], ["Karel Čapek", "Čapek", "Karel"], ["Danilo Kiš", "Kiš", "Danilo"]]], "is": ["Islandesa", "Quando a pessoa usa nome próprio e patronímico ou matronímico, mantenha a sequência em $a, em ordem direta.", "Verifique se há um apelido hereditário ou outra forma estabelecida. Não interprete automaticamente o último elemento como apelido.", [["Arnaldur Indriðason", "Arnaldur Indriðason"], ["Jón Kalman Stefánsson", "Jón Kalman Stefánsson"], ["Björk", "Björk"]]], "nord": ["Outras tradições nórdicas", "Para apelidos hereditários documentados, use o apelido como palavra de ordem.", "Verifique partículas e nomes históricos segundo a convenção do país. Não aplique automaticamente a prática islandesa.", [["Astrid Lindgren", "Lindgren", "Astrid"], ["Henrik Ibsen", "Ibsen", "Henrik"], ["Hans Christian Andersen", "Andersen", "Hans Christian"]]], "ja": ["Japonesa", "Identifique o apelido, que pode surgir primeiro na ordem japonesa ou no fim de uma forma ocidentalizada.", "Compare os elementos com uma fonte de autoridade. Não altere a romanização automaticamente.", [["Haruki Murakami", "Murakami", "Haruki"], ["Murakami Haruki", "Murakami", "Haruki"], ["Akira Kurosawa", "Kurosawa", "Akira"]]], "ko": ["Coreana", "Na ordem coreana o apelido costuma preceder o nome pessoal. Conserve o nome pessoal completo em $b.", "Confirme a divisão, os espaços e os hífenes na forma romanizada.", [["Han Kang", "Han", "Kang"], ["Bong Joon-ho", "Bong", "Joon-ho"], ["Kim Young-ha", "Kim", "Young-ha"]]], "vi": ["Vietnamita", "Verifique se a forma documentada começa pelo apelido. Conserve os restantes elementos juntos em $b quando a entrada for pelo apelido.", "Confirme nomes compostos, nomes literários e a tradição aplicada pelo catálogo.", [["Nguyễn Du", "Nguyễn", "Du"], ["Nguyễn Nhật Ánh", "Nguyễn", "Nhật Ánh"], ["Nguyễn Phan Quế Mai", "Nguyễn", "Phan Quế Mai"]]], "ar": ["Árabe", "Identifique a forma pela qual a pessoa é conhecida. Nos nomes modernos com apelido documentado, use esse apelido em $a.", "As formas clássicas podem incluir vários elementos de filiação e origem. Confirme o artigo, o elemento de entrada e a romanização.", [["Naguib Mahfouz", "Mahfouz", "Naguib"], ["Mahmoud Darwish", "Darwish", "Mahmoud"], ["Ibn Khaldun", "Ibn Khaldun"]]], "he": ["Hebraica", "Distinga um apelido moderno de uma expressão de filiação ou de uma forma histórica.", "Confirme a romanização e preserve os elementos compostos do apelido.", [["Amos Oz", "Oz", "Amos"], ["David Grossman", "Grossman", "David"], ["David Ben-Gurion", "Ben-Gurion", "David"]]], "fa": ["Persa", "Verifique a existência de apelido hereditário e a forma consagrada para nomes literários ou antigos.", "A romanização não basta para identificar o elemento de entrada.", [["Shirin Ebadi", "Ebadi", "Shirin"], ["Abbas Kiarostami", "Kiarostami", "Abbas"], ["Hafez", "Hafez"]]], "in": ["Indiana", "Determine a convenção da língua e da região e confirme a existência de um apelido.", "A posição final pode corresponder a um nome pessoal ou à filiação. Não desenvolva iniciais sem fonte.", [["Arundhati Roy", "Roy", "Arundhati"], ["Salman Rushdie", "Rushdie", "Salman"], ["R. K. Narayan", "Narayan", "R. K."]]], "royal": ["Soberanos", "Para entrada pelo nome próprio, use $a para o nome, $d para o numeral romano e $c para o qualificativo documentado.", "Confirme a forma portuguesa, o território e a dignidade. Não acrescente títulos por dedução.", [["João II", "João", "", "II", "Rei de Portugal"], ["Manuel I", "Manuel", "", "I", "Rei de Portugal"], ["Luís XIV", "Luís", "", "XIV", "Rei de França"]]], "relig": ["Papas e nomes religiosos", "Para papas, separe o nome pontifício, a numeração e a dignidade. Verifique individualmente os restantes nomes religiosos.", "Não trate santos, membros de ordens e papas como uma categoria uniforme.", [["João Paulo II", "João Paulo", "", "II", "Papa"], ["Bento XVI", "Bento", "", "XVI", "Papa"], ["Francisco", "Francisco", "", "", "Papa"]]], "noble": ["Títulos nobiliárquicos", "Compare o nome civil e o título. Quando a entrada é pelo título, identifique o elemento distintivo e registe a dignidade separadamente.", "Os exemplos ilustram a hipótese de entrada pelo título. Verifique a forma autorizada e o indicador no catálogo de referência.", [["Marquês de Pombal", "Pombal", "", "", "Marquês de"], ["Duque de Palmela", "Palmela", "", "", "Duque de"], ["Conde de Ficalho", "Ficalho", "", "", "Conde de"]]], "classic": ["Autores clássicos e medievais", "Confirme a forma consagrada em português. Conserve em $a uma forma direta quando a fonte assim a estabelece.", "Não deduza um apelido moderno para um nome antigo, latino ou medieval.", [["Homero", "Homero"], ["Aristóteles", "Aristóteles"], ["Tomás de Aquino", "Tomás de Aquino"]]], "initial": ["Iniciais", "Conserve as iniciais da forma preferida em $b quando a entrada for pelo apelido. Use $g apenas para o desenvolvimento documentado dessas iniciais.", "Um nome de nascimento mais extenso pode incluir partes que não correspondem às iniciais.", [["J. R. R. Tolkien", "Tolkien", "J. R. R."], ["C. S. Lewis", "Lewis", "C. S."], ["T. S. Eliot", "Eliot", "T. S."]]], "pseudo": ["Pseudónimos", "Estabeleça primeiro se a forma representa uma variante da mesma identidade ou uma identidade bibliográfica autónoma.", "Use 400 para uma variante e considere 500 quando a relação entre autoridades tiver sido validada. O preenchimento textual do 500 não cria a ligação no Koha.", [["Mark Twain", "Twain", "Mark"], ["George Orwell", "Orwell", "George"], ["Dedalus", "Dedalus"]]], "hetero": ["Heterónimos", "Trate a forma da identidade literária segundo o nome pelo qual é conhecida.", "Verifique se existe registo próprio antes de propor uma relação no 500. Não funda identidades apenas porque partilham um autor civil.", [["Alberto Caeiro", "Caeiro", "Alberto"], ["Ricardo Reis", "Reis", "Ricardo"], ["Álvaro de Campos", "Campos", "Álvaro de"]]], "stage": ["Nomes artísticos", "Preserve a forma artística documentada e verifique se inclui um apelido usado como elemento de entrada.", "Um nome artístico pode ser indivisível mesmo quando tem várias palavras.", [["Madonna", "Madonna"], ["Banksy", "Banksy"], ["Lady Gaga", "Lady Gaga"]]], "manual": ["Definição manual", "Introduza a forma de entrada e os restantes elementos depois de consultar as fontes. A pré-visualização não altera o Koha.", "A validação aplica-se à proposta atual. Qualquer alteração no nome exige nova confirmação.", [["José Saramago", "Saramago", "José"], ["Voltaire", "Voltaire"], ["João II", "João", "", "II", "Rei de Portugal"]]]},
+auto:['Como escolher a palavra de ordem','Compare o nome com a forma usada pela pessoa nas obras e com o registo de autoridade da BNP. Identifique primeiro o apelido ou a expressão que serve de entrada.','A nacionalidade é apenas uma pista. Se a divisão sugerida não respeitar o uso documentado, escolha outra regra ou ajuste os subcampos.',[['José Saramago','Saramago','José'],['Gabriel García Márquez','García Márquez','Gabriel'],['Voltaire','Voltaire','']]],
+pt:['Entrada pelo apelido em português','Em geral, tome o último apelido como palavra de ordem. As partículas de, da, do, das e dos ficam habitualmente no fim de $b.','Conserve expressões indivisíveis, como Castelo Branco. Verifique termos de parentesco, como Filho ou Júnior, em conjunto com o apelido que os precede.',[['José Saramago','Saramago','José'],['Jorge de Sena','Sena','Jorge de'],['Camilo Castelo Branco','Castelo Branco','Camilo']]],
+es:['Entrada pelos apelidos em espanhol','Quando a pessoa usa dois apelidos, a entrada começa geralmente pelo primeiro. Mantenha os dois em $a, na ordem documentada, e coloque os nomes próprios em $b.','Confirme a divisão entre nomes próprios e apelidos. Não trate automaticamente as duas últimas palavras como dois apelidos. Verifique também artigos, preposições e a conjunção y.',[['Gabriel García Márquez','García Márquez','Gabriel'],['Mario Vargas Llosa','Vargas Llosa','Mario'],['Federico García Lorca','García Lorca','Federico']]],
+it:['Apelidos italianos e prefixos','Nos nomes italianos modernos, os prefixos como De, Di, Da ou Della integram geralmente o apelido. Conserve a grafia documentada em $a. Os nomes próprios ficam em $b.','Para nomes históricos, verifique se a partícula indica origem geográfica ou se a entrada consagrada se faz pelo nome próprio. Nesses casos, confirme a forma na BNP antes de transferir.',[['Umberto Eco','Eco','Umberto'],['Giuseppe Maria De Rossi','De Rossi','Giuseppe Maria'],['Vittorio De Sica','De Sica','Vittorio']]],
+zh:['Apelido e nome pessoal em chinês','Na ordem chinesa tradicional, o apelido surge primeiro. Registe o apelido em $a e o nome pessoal em $b, mesmo quando não é preciso inverter a sequência apresentada.','Confirme a romanização e a ordem usada pela pessoa. O apelido pode ser composto. A ausência de espaços não significa que o nome deva ficar todo em $a.',[['Mao Zedong','Mao','Zedong'],['Deng Xiaoping','Deng','Xiaoping'],['Xi Jinping','Xi','Jinping']]],
+direta:['Entrada em ordem direta','Quando a forma autorizada é um nome único, um pseudónimo indivisível ou uma expressão consagrada em ordem direta, conserve essa forma em $a. Deixe $b vazio.','Não escolha esta opção só porque o apelido já aparece primeiro. Se o elemento de entrada for um apelido, utilize o segundo indicador 1. Registe a numeração romana em $d, quando aplicável.',[['Voltaire','Voltaire',''],['Dedalus','Dedalus',''],['Leonardo da Vinci','Leonardo da Vinci','']]]
+}
+const [title,how,check,examples]=guides[mode]||guides.auto
+return `<details class="guide"><summary>Consultar regra</summary><div class="guidebody"><strong>${title}</strong><p>${how}</p><p class="attention"><b>A verificar</b> · ${check}</p><b>Fundamentação para ${esc(person.name)}</b><p>${esc(proposal.reason)}</p><ul>${proposal.facts.map(v=>'<li>'+esc(v)+'</li>').join('')||'<li>Sem elementos estruturados suficientes. Confirme a forma numa fonte de autoridade.</li>'}</ul><b>Exemplos de divisão no campo 200</b>${examples.map(([name,a,b,d,c])=>`<div class="sample"><span>${name}</span><code>200 #${b?1:0}</code><span><b>$a</b> ${a}${b?'　<b>$b</b> '+b:''}${d?'　<b>$d</b> '+d:''}${c?'　<b>$c</b> '+c:''}</span></div>`).join('')}<p class="key">O símbolo # representa um indicador em branco. No Koha, deixe a primeira caixa vazia. Na segunda, use <b>1</b> para entrada pelo apelido ou <b>0</b> para nome próprio ou ordem direta.</p><details><summary>Referências</summary><p>IFLA, <i>Names of Persons</i>, 4.ª ed., 1996. Exemplos ilustrativos. ${link('https://www.ifla.org/g/cataloguing/names-of-persons/','Convenções nacionais e atualizações')} · Para confirmar uma forma específica, consulte o catálogo da BNP.</p>${link('https://repository.ifla.org/bitstreams/b3242560-3c3a-4c46-b385-62a0b4f1a2dc/download#page=168','UNIMARC Authorities · 200')}　${link('https://catalogo.bnportugal.gov.pt/','BNP')}</details></div></details>`
+}
+function show(n=tab){const keepGuide=n===2&&tab===2&&$('.guide')?.open;lit?.classList.remove('rbmo-preview-field');
 if(n===3&&!canExport())n=0
 $('nav button:last-child').hidden=!canExport()
-tab=n;all('nav button',sh).forEach((b,i)=>{b.classList.toggle('active',i===n);b.disabled=(i===1||i===2)&&!person;b.setAttribute('aria-pressed',String(i===n))})
+tab=n;all('nav button',sh).forEach(b=>{const i=+b.dataset.tab;b.classList.toggle('active',i===n);b.disabled=false;b.setAttribute('aria-pressed',String(i===n))})
 let x=person,html='';if(n!==2){filterState=0;folded.clear()}paint(n,x)
-if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${viaMessage?warning(viaMessage):""}${snapshot?.name&&term()===snapshot.s?'<button id="retryVia" style="margin-top:7px">Repetir pesquisa VIAF</button>':''}${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line"><div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(canExport()?'<button id="new">Preparar QuickStatements →</button>':'')
-if(n===1&&x)html=profile(x)
+if(n===0)html=`<div class="line"><h3 class="grow">${esc(status||'Wikidata + VIAF')}</h3></div>${viaMessage?warning(viaMessage):""}${snapshot?.name&&term()===snapshot.s?'<button id="retryVia" style="margin-top:7px">Repetir pesquisa VIAF</button>':''}${duplicates()}`+list.map((a,i)=>`<article style="margin-top:12px"><div class="line">${portrait(a,"thumb")}<div class="grow"><h3>${esc(a.name)}　<small>${esc(a.dates)}</small></h3>${esc(a.desc)}<div class="muted">${esc(a.why)}</div></div><button data-pick="${i}">Escolher</button></div><div class="row">${sources(a)}</div>${a.via.length>1?warning('Vários identificadores VIAF'):''}</article>`).join('')+(canExport()?'<button id="new">Preparar QuickStatements →</button>':'')
+if(n===0&&!last)html+='<article><h3>Pesquisar pessoa</h3><p>Introduza o nome, o QID ou o número VIAF.</p><button data-edit="200">Ir para o campo 200 →</button></article>'
+if(n===1)html=x?profile(x):localView()
+if(n===2&&!x)html=nativeView()
 if(n===2&&x){
-html=`<div class="rule"><div class="line">${icon('info')}<span class="grow">Forma de entrada</span><select id="mode">${Object.entries({auto:'Automática',pt:'Portuguesa',es:'Espanhola',it:'Italiana',zh:'Chinesa',direta:'Ordem direta'}).map(([v,s])=>`<option value="${v}" ${x.mode===v?'selected':''}>${s}</option>`).join('')}</select></div><details><summary>Consultar regra</summary>${esc(rule)}</details>${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</div>`
+html=`<div>${selector43(x)}${conflict()?warning('Conflito de identidade ou datas. Transferência global suspensa.'):''}${x.via.length>1?warning('Escolha um VIAF.'):''}${!fields['017']?'<small>Folha sem 017 · identificadores apenas para consulta</small>':''}</div>`
 for(let [title,fn] of [['Forma autorizada',p=>p.t==='200'],['Identificação',p=>p.src||p.coded],['Atividade',p=>p.t==='340'],['Pseudónimos',p=>p.pseudo],['Variantes · PT',p=>p.variant&&!p.pseudo]]){
 const rows=props.map((p,i)=>fn(p)&&(!filterState||kindOf(p)===filterState)?renderProp(p,i):'').join('')
 if(rows)html+=`<article class="group ${folded.has(title)?'collapsed':''}"><button class="fold" data-fold="${title}" aria-expanded="${!folded.has(title)}">${icon(({Identificação:'link',Atividade:'book',Pseudónimos:'network','Forma autorizada':'user'})[title]||'file')}${title}<small>${props.filter(p=>fn(p)&&(!filterState||kindOf(p)===filterState)).length}</small>${icon('down')}</button>${rows}</article>`
@@ -522,12 +721,8 @@ if(!html.includes('data-fold'))html+='<article>Sem campos neste filtro.</article
 }
 if(n===3)html=local()&&!matches({name:local(),via:ids('viaf'),aliases:[],pseudo:[],birth:[]},last)&&!person?.via?.includes(last)?warning('Pesquise o nome do campo 200 antes de criar o item.'):quick()
 main.classList.toggle("marc",n===2);main.innerHTML=html
-if(x?.pic)for(const el of all('.pic',sh)){
-const img=new Image()
-img.onload=()=>{el.style.backgroundImage='url("'+img.src+'")';el.textContent=''}
-el.textContent=initials(x)
-img.src='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(x.pic)+'?width=320'
-}
+if(keepGuide&&$('.guide'))$('.guide').open=true
+for(const img of all('img',sh)){img.onerror=()=>img.remove();if(img.complete&&!img.naturalWidth)img.remove()}
 main.scrollTop=0;counts()
 }
 function quick(){
@@ -623,9 +818,11 @@ main.scrollTop=row&&y>0?main.scrollTop+row.getBoundingClientRect().top-top:y
 }
 async function apply(items){
 if(busy||!items.length)return
+if(items.some(blocked)){msg("Valide a forma de entrada antes de transferir o nome.");return}
 scan()
-if(conflict()&&!confirm('Há divergências. Verificou a identidade e pretende transferir este dado isoladamente?'))return
-if(!confirm('Confirmar a identidade de '+person.name+' e transferir '+items.length+' proposta(s) para a folha de recolha?'))return
+const promptText=conflict()?'Existem divergências. Confirmar a identidade de '+person.name+' e enviar este campo?':(person.pending?'Confirmar a identidade de '+person.name+' e transferir ':'Transferir para o Koha · '+person.name+' · ')+items.length+' proposta(s)?'
+if(!confirm(promptText))return
+person.pending=false
 const restore=rememberPosition(items.length===1?items[0]:null)
 busy=true;counts();batch={changes:[],added:[]};let n=0,failed=[]
 try{
@@ -696,7 +893,7 @@ opened=true;$('aside').hidden=false;$('#launch').hidden=true
 scan();fit();refreshLayout()
 if(!last||signature()!==previous){
 q.value=ids('wikidata')[0]||local()||ids('viaf')[0]||''
-if(q.value)search();else{wdState='idle';viaMessage='';token++;person=null;props=[];last='';status='';list=[];dupes=[];draft='';msg('');show(0)}
+if(q.value)search(true);else{wdState='idle';viaMessage='';token++;person=null;props=[];last='';status='';list=[];dupes=[];draft='';msg('');show(1)}
 }else counts()
 q.focus({preventScroll:true})
 }
@@ -712,12 +909,19 @@ token++;wdState='idle';viaMessage='';draft='';last='';list=[];dupes=[];person=nu
 }
 $('#search').onclick=search
 q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
-all('nav button',sh).forEach((b,i)=>b.onclick=()=>{if(!busy){scan();show(i)}})
+all('nav button',sh).forEach((b,i)=>b.onclick=()=>{if(!busy){scan();show(+b.dataset.tab);if(b.dataset.tab==='0')q.select()}})
 $('#review').onclick=()=>show(2)
 $('#undo').onclick=revert
 $('#apply').onclick=()=>{scan();if(!conflict())apply(eligible())}
 main.onclick=async e=>{
 let b=e.target.closest('button');if(!b||busy)return
+if(b.id==='edit43'||(b.id==='accept43'&&proposal.level===2)){$('#manual43').open=true;one('[data-name43]',sh).focus();return}
+if(b.id==='accept43'){if(verify43()){const y=main.scrollTop;show(2);main.scrollTop=y}return}
+if(b.id==='set43'){
+const val=Object.fromEntries(all('[data-name43]',sh).map(el=>[el.dataset.name43,el.value.trim()]))
+if(!val.a){msg('Preencha a palavra de ordem.');return}
+rebuild43(person.mode,val);verify43();show(2);return
+}
 if(b.dataset.prepare!=null){filterState=0;folded.clear();
 const i=Number(b.dataset.prepare)
 scan();props[i].t=b.dataset.tag;show(2)
@@ -729,6 +933,7 @@ return
 if(b.dataset.dest){const p=props[b.closest('[data-i]').dataset.i],y=main.scrollTop;p.t=b.dataset.dest;show(2);main.scrollTop=y;return}
 if(b.dataset.pick!=null)return choose(list[b.dataset.pick])
 if(b.dataset.put!=null)return apply([props[b.dataset.put]])
+if(b.id==='accept'){person.pending=false;show(1);return}
 if(b.id==='review')show(2)
 if(b.id==='retryVia')return retryVia()
 if(b.id==='new')show(3)
@@ -741,12 +946,25 @@ const el=e.target
 if(el.id==='qs')draft=el.value
 if(el.dataset.key){
 let row=el.closest('[data-i]'),p=props[row.dataset.i];p[el.dataset.key]=el.value.trim()
-row.dataset.state=row.querySelector('small').textContent=state(p);row.querySelector('button').disabled=state(p)!=='Novo';counts()
+if(entryField(p)){
+validated=false
+$('#preview43').textContent=currentName()
+const dest=one('[data-name43="'+p.k+'"]',sh);if(dest)dest.value=p.value
+$('#accept43').disabled=false;$('#accept43').textContent='Validar proposta'
+$('.notice43').className='notice43 amber';$('.notice43').textContent='Forma editada · Validar a proposta'
+for(const item of all('[data-i]',main))if(entryField(props[item.dataset.i]))one('[data-put]',item).disabled=true
+}
+row.dataset.state=row.querySelector('small').textContent=state(p);row.querySelector('button').disabled=blocked(p)||state(p)!=='Novo';counts()
 }
 }
 main.onchange=e=>{
 const el=e.target
-if(el.id==='mode'){person.mode=el.value;person.head=null;build();show(2);return}
+if(el.id==='mode'){
+const keep=$('.guide')?.open
+rebuild43(el.value,null)
+msg('')
+show(2);if(keep&&$('.guide'))$('.guide').open=true;return
+}
 let row=el.closest('[data-i]');if(!row)return
 let p=props[row.dataset.i],scroll=main.scrollTop
 if(el.type==='checkbox'){
@@ -771,7 +989,7 @@ grip.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefau
 let timer
 D.addEventListener('change',e=>{
 if(busy||!fields[200][0].contains(e.target)||$('aside').hidden)return
-clearTimeout(timer);timer=setTimeout(()=>{if(local()&&local()!==last&&!person){q.value=local();search()}},650)
+clearTimeout(timer);timer=setTimeout(()=>{if(local()&&local()!==last&&!person&&tab!==2){q.value=local();search(true)}},650)
 })
 $('#launch').title='Abrir o Reconciliador de Autoridade'
 
