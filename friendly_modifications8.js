@@ -1,4 +1,4 @@
-/* INTRANET_FRIENDLY_MODIFICATIONS v2.8.1 | Miguel Mimoso Correia / RBMO
+/* INTRANET_FRIENDLY_MODIFICATIONS v2.9 | Miguel Mimoso Correia / RBMO
  * Koha 24.05.x | /cgi-bin/koha/tools/viewlog.pl | IntranetUserJS
  * Substituir integralmente a versão anterior. Sem tags script.
  * Apenas GET same-origin; nenhum dado alterado. Histórico nativo por objeto.
@@ -10,7 +10,7 @@
   if (!location.pathname.endsWith('/tools/viewlog.pl')) return;
   if (window.INTRANET_CATALOGUING_CHANGES_ACTIVE) return;
   window.INTRANET_CATALOGUING_CHANGES_ACTIVE = true;
-  window.INTRANET_CATALOGUING_CHANGES_VERSION = '2.8.1';
+  window.INTRANET_CATALOGUING_CHANGES_VERSION = '2.9';
   const ITEM_FIELD_LABELS = {
     barcode: 'Código de barras',
     itemcallnumber: 'Cota',
@@ -556,7 +556,7 @@
     return {status:isCurrent?'current':rows.some(r=>!r.technical)?'changed':'same',rows,note:source};
   }
   // Interface independente da tabela: conserva pesquisa, ordenação e exportação nativas.
-  const PAGE=25, state={type:'all',pages:{biblio:0,item:0,authority:0},openGroups:new Set(Object.keys(TYPES)),openEvents:new Set(),search:'',act:'all',tech:false,showUnknown:true,events:[],results:new Map()};
+  const PAGE=25, state={type:'all',pages:{all:0,biblio:0,item:0,authority:0},search:'',field:'',from:'',to:'',cataloger:'',iface:'',act:'all',tech:false,showUnknown:true,events:[],results:new Map()};
   const keyOf=e=>e.nativeId?'log:'+e.nativeId:JSON.stringify([e.type,e.id,e.stamp,e.raw,e.action,e.uid]);
   const icon=n=>`<i class="fa-solid ${n}" aria-hidden="true"></i>`;
   const fmt=v=>v===''?'[vazio]':v;
@@ -646,67 +646,72 @@
   }
   function linkedSummary(){if(!linkedBibId())return '';if(linked.status==='loading')return linked.total?`A consultar autoridades ligadas: ${linked.loaded}/${linked.total} · bibliográfico ${linked.bibId}`:'A procurar autoridades ligadas no MARC e respetivos históricos…';if(linked.status==='error')return 'Não foi possível consultar as autoridades ligadas.';if(linked.status==='done'){if(!linked.readable)return 'Não foi possível ler o MARC bibliográfico.';if(!linked.total)return 'Não foram encontradas ligações $9 nos registos recuperados.';return `${linked.total} autoridade(s) identificada(s) · bibliográfico ${linked.bibId} · histórico próprio, sem limite de datas da pesquisa bibliográfica${linked.failed?' · '+linked.failed+' sem histórico recuperado (sem logs ou acesso indisponível)':''}.`;}return 'A preparar consulta de autoridades ligadas…';}
 
-  function eventRows(e,r){
-    const shown=r?.rows.filter(v=>state.tech||!v.technical)||[];
-    const iface=esc(interfaceLabel(e));
-    const objectCell=e.type==='item'?`<td class="fm-cell-object">${barcodeCell(e)}</td>`:e.type==='authority'?`<td class="fm-cell-object">${e.id?`<a href="/cgi-bin/koha/authorities/detail.pl?authid=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">${esc(e.id)}</a>`:'—'}</td>`:'';
-    const base=(fieldHtml,beforeHtml,afterHtml,rowClass='',title='')=>`<tr class="fm-event fm-flat-row ${rowClass}" data-event-key="${esc(keyOf(e))}"${title?` title="${esc(title)}"`:''}><td class="fm-cell-date">${esc(e.date||'—')}</td><td class="fm-cell-user">${esc(e.user||'—')}</td>${objectCell}<td class="fm-cell-field">${fieldHtml}</td><td class="fm-cell-before">${beforeHtml}</td><td class="fm-cell-after">${afterHtml}</td><td class="fm-cell-iface">${iface}</td></tr>`;
-    if(!r) return base('<span class="fm-inline-status loading">A consultar…</span>','—','—','is-loading');
-    const statusLabel = r.status==='unknown' ? 'Comparação indisponível' : r.status==='current' ? (r.note?.startsWith('Comparação parcial')?'Comparação parcial':r.note?.startsWith('Comparação indicativa')?'Comparação indicativa':'Comparação com estado atual') : r.status==='event' ? labelAction(e.action) : r.status==='same' ? 'Sem diferenças de conteúdo' : '';
-    const note = r.note || '';
-    if(shown.length){
-      return shown.map((row,idx)=>{
-        const [beforeValue,afterValue]=highlightValues(row);
-        const fieldHtml=`<div class="fm-field-inline"><strong>${esc(row.field)}</strong>${row.code?`<span class="fm-inline-code">${esc(row.code)}</span>`:''}${row.occ?`<span class="fm-inline-occ">${esc(row.occ)}</span>`:''}${idx===0&&statusLabel&&r.status!=='changed'?`<div class="fm-row-note">${esc(statusLabel)}</div>`:''}</div>`;
-        return base(fieldHtml, row.change==='added' ? '—' : beforeValue, row.change==='removed' ? '—' : afterValue, `is-${r.status||'changed'} is-${row.change}`, note);
-      }).join('');
-    }
-    const fieldHtml = `<div class="fm-field-inline"><strong>${esc(statusLabel||labelAction(e.action))}</strong>${note?`<div class="fm-row-note">${esc(note)}</div>`:''}</div>`;
-    return base(fieldHtml,'—','—',`is-${r.status||'event'}`,note);
+  const fold=v=>text(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-PT').trim();
+  const fieldNeedle=v=>fold(v).replace(/\s+/g,'');
+  const eventOrder=(a,b)=>b.stamp.localeCompare(a.stamp)||Number(b.nativeId||0)-Number(a.nativeId||0);
+  function eventMatchesSearch(e){const q=fold(state.search);return !q||fold([e.id,e.user,e.date,e.object,e.barcodeHistorical,e.barcodeCurrent,parseItem(e.raw)?.barcode,interfaceLabel(e),TYPES[e.type].singular,labelAction(e.action),identity(e)].join(' ')).includes(q);}
+  function matchingRows(e,r){const q=fold(state.search),f=fieldNeedle(state.field),eventHit=eventMatchesSearch(e);return (r?.rows||[]).filter(v=>(state.tech||!v.technical)&&(!f||fieldNeedle([v.field,v.code].join(' ')).includes(f))&&(!q||eventHit||fold([v.field,v.code,v.before,v.after].join(' ')).includes(q)));}
+  function objectIdentity(e){if(e.type==='item')return barcodeCell(e);if(e.type==='authority')return e.id?`<a href="/cgi-bin/koha/authorities/detail.pl?authid=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">${esc(e.id)}</a>`:'—';return e.id?`<a href="/cgi-bin/koha/catalogue/detail.pl?biblionumber=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">${esc(e.id)}</a>`:'—';}
+  function eventRows(e,r,overview){
+    const shown=matchingRows(e,r), iface=esc(interfaceLabel(e));
+    const object=overview?`<td class="fm-cell-object fm-cell-type" rowspan="${Math.max(1,shown.length)}"><span class="fm-type-label">${icon(TYPES[e.type].icon)} ${esc(TYPES[e.type].singular)}</span>${e.type==='biblio'&&linkedBibId()?'':`<span class="fm-type-id">${objectIdentity(e)}</span>`}</td>`:e.type!=='biblio'?`<td class="fm-cell-object" rowspan="${Math.max(1,shown.length)}">${objectIdentity(e)}</td>`:'';
+    const n=Math.max(1,shown.length);
+    const base=(fieldHtml,beforeHtml,afterHtml,rowClass='',title='',idx=0)=>`<tr class="fm-event fm-flat-row ${idx===0?'fm-event-first':'fm-event-cont'} ${rowClass}" data-event-key="${esc(keyOf(e))}" data-stamp="${esc(e.stamp)}" data-type="${esc(e.type)}"${title?` title="${esc(title)}"`:''}>${idx===0?`<td class="fm-cell-date" rowspan="${n}">${esc(e.date||'—')}</td><td class="fm-cell-user" rowspan="${n}">${esc(e.user||'—')}</td>${object}`:''}<td class="fm-cell-field">${fieldHtml}</td><td class="fm-cell-before">${beforeHtml}</td><td class="fm-cell-after">${afterHtml}</td>${idx===0?`<td class="fm-cell-iface" rowspan="${n}">${iface}</td>`:''}</tr>`;
+    if(!r)return base('<span class="fm-inline-status loading">A consultar…</span>','—','—','is-loading');
+    const statusLabel=r.status==='unknown'?'Comparação indisponível':r.status==='current'?(r.note?.startsWith('Comparação parcial')?'Comparação parcial':r.note?.startsWith('Comparação indicativa')?'Comparação indicativa':'Comparação com estado atual'):r.status==='event'?labelAction(e.action):r.status==='same'?'Sem diferenças de conteúdo':'';
+    const note=r.note||'';
+    if(shown.length)return shown.map((row,idx)=>{const [beforeValue,afterValue]=highlightValues(row);const fieldHtml=`<div class="fm-field-inline"><strong>${esc(row.field)}</strong>${row.code?`<span class="fm-inline-code">${esc(row.code)}</span>`:''}${row.occ?`<span class="fm-inline-occ">${esc(row.occ)}</span>`:''}${statusLabel&&r.status!=='changed'?`<div class="fm-row-note" title="${esc(note)}">${esc(statusLabel)}</div>`:''}</div>`;return base(fieldHtml,row.change==='added'?'—':beforeValue,row.change==='removed'?'—':afterValue,`is-${r.status||'changed'} is-${row.change}`,note,idx);}).join('');
+    return base(`<div class="fm-field-inline"><strong>${esc(statusLabel||labelAction(e.action))}</strong>${note?`<div class="fm-row-note">${esc(note)}</div>`:''}</div>`,'—','—',`is-${r.status||'event'}`,note);
   }
-  function eventTable(events){const type=events[0]?.type;const label=type==='item'?'Código de barras':type==='authority'?'Autoridade n.º':'';return '<div class="fm-table-scroll"><table class="fm-compact-table '+(label?'fm-has-object':'')+'"><colgroup><col class="fm-col-date"><col class="fm-col-user">'+(label?'<col class="fm-col-object">':'')+'<col class="fm-col-field"><col class="fm-col-before"><col class="fm-col-after"><col class="fm-col-iface"></colgroup><thead><tr><th>Dia e hora</th><th>Catalogador</th>'+(label?'<th>'+label+'</th>':'')+'<th>Campo modificado</th><th>Antes</th><th>Depois</th><th>Interface</th></tr></thead><tbody>'+events.map(e=>eventRows(e,state.results.get(keyOf(e)))).join('')+'</tbody></table></div>';}
-
+  function eventTable(events){const overview=state.type==='all';const label=overview?'Tipo / identificação':state.type==='item'?'Código de barras':state.type==='authority'?'Autoridade n.º':'';return '<div class="fm-table-scroll"><table class="fm-compact-table '+(label?'fm-has-object ':'')+(overview?'fm-chronology':'')+'"><colgroup><col class="fm-col-date"><col class="fm-col-user">'+(label?'<col class="fm-col-object">':'')+'<col class="fm-col-field"><col class="fm-col-before"><col class="fm-col-after"><col class="fm-col-iface"></colgroup><thead><tr><th>Dia e hora <span aria-label="Ordem decrescente">↓</span></th><th>Catalogador</th>'+(label?'<th>'+label+'</th>':'')+'<th>Campo modificado</th><th>Antes</th><th>Depois</th><th>Interface</th></tr></thead><tbody>'+events.map(e=>eventRows(e,state.results.get(keyOf(e)),overview)).join('')+'</tbody></table></div>';}
   function setResults(e,r){state.results.set(keyOf(e),r);}
-  function filtered(){const q=state.search.trim().toLocaleLowerCase('pt-PT');return state.events.filter(e=>(state.type==='all'||e.type===state.type)&&(state.act==='all'||e.action===state.act)&&(!q||[e.id,e.user,e.date,e.object,e.raw,e.barcodeHistorical,e.barcodeCurrent,identity(e)].join(' ').toLocaleLowerCase('pt-PT').includes(q)));}
-  function visibleResult(r){return !r||r.status==='event'||r.status==='changed'||(r.status==='current'&&r.rows.some(v=>state.tech||!v.technical))||(state.tech&&r.status==='same'&&r.rows.length)||state.showUnknown&&(r.status==='unknown'||r.status==='current');}
-  let root, nativeSection, nativeToolbar;
-  function updateTabs(){const items=state.events;for(const t of ['all','biblio','item','authority']){const b=root.querySelector(`[data-tab="${t}"]`);if(!b)continue;const list=t==='all'?items:items.filter(e=>e.type===t);b.querySelector('.fm-tab-count').textContent=list.length;b.setAttribute('aria-pressed',String(state.type===t));b.classList.toggle('active',state.type===t);}}
-  function groupPage(t,all){const list=all.filter(e=>e.type===t);const max=Math.max(0,Math.ceil(list.length/PAGE)-1);state.pages[t]=Math.min(max,Math.max(0,state.pages[t]));return {list,max,page:list.slice(state.pages[t]*PAGE,(state.pages[t]+1)*PAGE)};}
+  function candidateEvents(){return state.events.filter(e=>{const d=e.stamp.slice(0,10);return (state.type==='all'||e.type===state.type)&&(state.act==='all'||e.action===state.act)&&(!state.cataloger||e.user===state.cataloger)&&(!state.iface||interfaceLabel(e)===state.iface)&&(!state.from||d>=state.from)&&(!state.to||d<=state.to);}).sort(eventOrder);}
+  function visibleResult(e,r){if(!r)return true;const shown=matchingRows(e,r);if(shown.length)return true;if(state.field)return false;if(!eventMatchesSearch(e))return false;if(r.status==='event')return true;return state.showUnknown&&(r.status==='unknown'||r.status==='current'&&!(r.rows||[]).some(v=>state.tech||!v.technical));}
+  function filtered(){return candidateEvents().filter(e=>visibleResult(e,state.results.get(keyOf(e))));}
+  let root,nativeSection,nativeToolbar;
+  function updateTabs(){for(const t of ['all','biblio','item','authority']){const b=root.querySelector(`[data-tab="${t}"]`);if(!b)continue;const list=t==='all'?state.events:state.events.filter(e=>e.type===t);b.querySelector('.fm-tab-count').textContent=list.length;b.setAttribute('aria-pressed',String(state.type===t));b.classList.toggle('active',state.type===t);}}
+  function updateOptions(selector,items,selected,placeholder){const el=root.querySelector(selector);const values=[...new Set(items.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-PT'));if(selected&&!values.includes(selected))values.push(selected);const k=JSON.stringify(values);if(el.dataset.options!==k){el.innerHTML=`<option value="">${esc(placeholder)}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.dataset.options=k;}el.value=selected;}
+  function pageFor(list){const t=state.type,max=Math.max(0,Math.ceil(list.length/PAGE)-1);state.pages[t]=Math.min(max,Math.max(0,state.pages[t]));return {max,page:list.slice(state.pages[t]*PAGE,(state.pages[t]+1)*PAGE)};}
   function emptyReason(t){if(t==='authority'&&linkedBibId())return linkedSummary();const control=document.getElementById(t==='authority'?'moduleAUTHORITIES':'moduleCATALOGUING');const all=document.getElementById('moduleALL');if(control&&!control.checked&&!all?.checked)return 'Módulo não incluído na pesquisa original. Selecione '+(t==='authority'?'Autoridades':'Catálogo')+' no formulário e pesquise novamente.';if(control?.closest('label')?.querySelector('.fa-triangle-exclamation'))return 'O Koha sinaliza que o registo de logs deste módulo está desativado. Verifique '+(t==='authority'?'AuthoritiesLog':'CataloguingLog')+'.';return 'Nenhum evento deste tipo corresponde à pesquisa e aos filtros atuais.';}
   function draw(){
-    if(!root)return;updateTabs();const all=filtered();root.querySelector('.fm-range').textContent=all.length?`${all.length} eventos na pesquisa`:'Nenhum evento corresponde aos filtros';
-    root.querySelector('.fm-page-summary').textContent='Uma linha por campo alterado · comparação direta entre antes e depois.';
-    const opened=new Set(Array.from(root.querySelectorAll('.fm-detail-row .fm-raw[open]')).map(d=>d.closest('.fm-detail-row').previousElementSibling.dataset.eventKey));
-    const types=Object.keys(TYPES).filter(t=>state.type==='all'||state.type===t);
-    root.querySelector('.fm-events').innerHTML=types.map(t=>{const {list,max,page}=groupPage(t,all);const open=state.openGroups.has(t);const known=page.map(e=>state.results.get(keyOf(e))).filter(Boolean);const nSame=known.filter(r=>r.status==='same'&&!(state.tech&&r.rows.length)).length;const uncertain=known.filter(r=>r.status==='unknown'||r.status==='current').length;const pending=page.length-known.length;const shown=page.filter(e=>visibleResult(state.results.get(keyOf(e))));
-      const summary=known.length?`${known.filter(r=>r.status==='changed').length} com diferenças · ${nSame} sem diferenças (ocultos) · ${uncertain} por confirmar${pending?' · '+pending+' por analisar':''}`:list.length?'Ainda não analisado':'';
-      return `<section class="fm-group"><button type="button" class="fm-group-toggle" data-group="${t}" aria-expanded="${open}"><span class="fm-group-icon">${icon(TYPES[t].icon)}</span><span class="fm-group-label"><strong>${TYPES[t].title}</strong><small>${t==='authority'&&linkedBibId()?esc(linkedSummary()):list.length?'Eventos na pesquisa':esc(emptyReason(t))}</small></span><span class="fm-group-number">${list.length}</span>${icon(open?'fa-chevron-up':'fa-chevron-down')}</button><div class="fm-group-body" ${open?'':'hidden'}>${list.length?`<div class="fm-group-nav"><span>${state.pages[t]*PAGE+1}–${Math.min((state.pages[t]+1)*PAGE,list.length)} de ${list.length} · ${esc(summary)}</span><div><button type="button" data-page-group="${t}" data-step="-1" ${state.pages[t]===0?'disabled':''}>‹</button> <button type="button" data-page-group="${t}" data-step="1" ${state.pages[t]>=max?'disabled':''}>›</button></div></div>${shown.length?eventTable(shown):'<div class="fm-empty">Não foram encontradas diferenças de conteúdo nesta página.</div>'}`:`<div class="fm-empty">${esc(emptyReason(t))}${t==='authority'&&document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleAUTHORITIES').checked&&!document.getElementById('moduleALL')?.checked&&!document.getElementById('object')?.value?'<br><button type="button" class="fm-search-both">Pesquisar também Autoridades</button>':''}</div>`}</div></section>`;
-    }).join('');
-    root.querySelectorAll('.fm-event').forEach(el=>{if(opened.has(el.dataset.eventKey)){const d=el.nextElementSibling?.querySelector('.fm-raw');if(d)d.open=true;}});
+    if(!root)return;updateTabs();updateOptions('.fm-cataloger-filter',state.events.map(e=>e.user),state.cataloger,'Todos os catalogadores');updateOptions('.fm-interface-filter',state.events.map(interfaceLabel),state.iface,'Todas as interfaces');
+    const candidates=candidateEvents(),all=filtered(),{max,page}=pageFor(all),t=state.type;
+    const known=candidates.filter(e=>state.results.has(keyOf(e))),pending=candidates.length-known.length;
+    const hidden=known.filter(e=>!visibleResult(e,state.results.get(keyOf(e)))).length;
+    const rows=page.reduce((n,e)=>n+matchingRows(e,state.results.get(keyOf(e))).length,0);
+    const invalid=state.from&&state.to&&state.from>state.to;
+    root.querySelector('.fm-range').textContent=invalid?'O início do período é posterior ao fim.':`${all.length} evento(s) na vista${pending?' · '+pending+' por analisar':''}`;
+    root.querySelector('.fm-page-summary').textContent='Mais recentes primeiro · uma linha por campo alterado.';
+    const summary=linkedBibId()?linkedSummary():'';
+    root.querySelector('.fm-linked-status').textContent=summary;root.querySelector('.fm-linked-status').hidden=!summary;
+    const title=t==='all'?'Cronologia de alterações':TYPES[t].title;
+    const empty=t==='all'?'Nenhum evento corresponde aos filtros.':state.events.some(e=>e.type===t)?'Nenhum evento corresponde aos filtros.':emptyReason(t);
+    const searchBoth=t==='authority'&&!linkedBibId()&&document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleAUTHORITIES').checked&&!document.getElementById('moduleALL')?.checked&&!document.getElementById('object')?.value;
+    root.querySelector('.fm-events').innerHTML=`<section class="fm-group"><div class="fm-chronology-head"><strong>${esc(title)}</strong><span>${all.length} evento(s)</span></div><div class="fm-group-body"><div class="fm-group-nav"><span>${all.length?`${state.pages[t]*PAGE+1}–${Math.min((state.pages[t]+1)*PAGE,all.length)} de ${all.length} eventos · ${rows} diferenças nesta página`:'0 eventos'}${hidden?' · '+hidden+' ocultos pelos filtros ou sem diferenças':''}</span><div><button type="button" data-page-group="${t}" data-step="-1" aria-label="Página anterior" ${state.pages[t]===0?'disabled':''}>‹</button> <button type="button" data-page-group="${t}" data-step="1" aria-label="Página seguinte" ${state.pages[t]>=max?'disabled':''}>›</button></div></div>${page.length?eventTable(page):`<div class="fm-empty">${esc(invalid?'Corrija as datas do período.':empty)}${searchBoth?'<br><button type="button" class="fm-search-both">Pesquisar também Autoridades</button>':''}</div>`}</div></section>`;
   }
   // Limite global de 3 consultas simultâneas; tarefas partilhadas para paginação rápida.
   const jobs=new Map(), queue=[];let active=0;
-  function pump(){while(active<3&&queue.length){const job=queue.shift();active++;Promise.resolve().then(async()=>{const r=await analyse(job.e);await enrichBarcode(job.e);return r;}).catch(()=>unknown('Ocorreu um erro na consulta ou interpretação.')).then(r=>{setResults(job.e,r);jobs.delete(job.k);active--;if(root&&root.isConnected)draw();pump();});}}
-  function schedule(){draw();const all=filtered();for(const t of Object.keys(TYPES)){if(!state.openGroups.has(t)||(state.type!=='all'&&state.type!==t))continue;for(const e of groupPage(t,all).page){const k=keyOf(e);if(!state.results.has(k)&&!jobs.has(k)){jobs.set(k,true);queue.push({e,k});}}}pump();}
-  function syncInputs(){root.querySelector('.fm-search').value=state.search;root.querySelector('.fm-action-filter').value=state.act;root.querySelector('.fm-tech').checked=state.tech;root.querySelector('.fm-unknown').checked=state.showUnknown;}
+  function pump(){while(active<3&&queue.length){const job=queue.shift();active++;Promise.resolve().then(async()=>{const r=await analyse(job.e);await enrichBarcode(job.e);return r;}).catch(()=>unknown('Ocorreu um erro na consulta ou interpretação.')).then(r=>{setResults(job.e,r);jobs.delete(job.k);active--;if(root&&root.isConnected)schedule();else pump();});}}
+  function schedule(){draw();const all=filtered();const {page}=pageFor(all);const needsContent=!!(state.field.trim()||state.search.trim());const list=needsContent?[...page,...candidateEvents()]:page;for(const e of list){const k=keyOf(e);if(!state.results.has(k)&&!jobs.has(k)){jobs.set(k,true);queue.push({e,k});}}pump();}
+  function syncInputs(){for(const [selector,key] of [['.fm-search','search'],['.fm-field-filter','field'],['.fm-from','from'],['.fm-to','to'],['.fm-cataloger-filter','cataloger'],['.fm-interface-filter','iface'],['.fm-action-filter','act']])root.querySelector(selector).value=state[key];root.querySelector('.fm-tech').checked=state.tech;root.querySelector('.fm-unknown').checked=state.showUnknown;}
   function install(table){
     if(root||!table)return;
     let rows=Array.from(table.querySelectorAll('tbody tr'));
     try{if(window.jQuery?.fn?.dataTable?.isDataTable(table))rows=window.jQuery(table).DataTable().rows().nodes().toArray();}catch(e){}
-    state.events=rows.map(readRow).filter(e=>e&&['ADD','MODIFY','DELETE'].includes(e.action)).sort((a,b)=>b.stamp.localeCompare(a.stamp));
+    state.events=rows.map(readRow).filter(e=>e&&['ADD','MODIFY','DELETE'].includes(e.action)).sort(eventOrder);
     if(!state.events.length&&!linkedBibId()&&!document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleCATALOGUING'))return;
     nativeSection=table.closest('.page-section')||table.parentElement;nativeToolbar=document.getElementById('toolbar');
-    root=document.createElement('section');root.id='fm-audit-v2';root.innerHTML=`<div class="fm-top"><div><h2>Histórico de alterações</h2><p>Catalogação · Comparação de versões</p></div><button type="button" class="fm-native">${icon('fa-table')} Tabela original</button></div><div class="fm-view"><div class="fm-tabs" role="group" aria-label="Tipo de registo"><button type="button" data-tab="all" class="active"><span>${icon('fa-layer-group')} Visão geral</span><strong class="fm-tab-count">0</strong></button>${Object.entries(TYPES).map(([k,t])=>`<button type="button" data-tab="${k}" style="--tab-color:${t.color}"><span>${icon(t.icon)} ${t.title}</span><strong class="fm-tab-count">0</strong></button>`).join('')}</div><div class="fm-tools"><input type="search" class="fm-search" placeholder="Pesquisar registo, trabalhador ou valor…" aria-label="Pesquisar eventos"><select class="fm-action-filter" aria-label="Ação"><option value="all">Todas as ações</option><option value="MODIFY">Modificações</option><option value="ADD">Criações</option><option value="DELETE">Eliminações</option></select><label><input class="fm-tech" type="checkbox"> Campos técnicos</label><label><input class="fm-unknown" type="checkbox"> Eventos sem comparação</label></div><div class="fm-page"><div><strong class="fm-range"></strong><div class="fm-page-summary" aria-live="polite"></div></div><div><button type="button" class="fm-expand-all">Expandir categorias</button> <button type="button" class="fm-collapse-all">Recolher categorias</button></div></div><div class="fm-events"></div><footer class="fm-footer">Contagens dos eventos devolvidos pela pesquisa do Koha, não de todo o catálogo. As três categorias abrem automaticamente; 25 eventos por página e por categoria. Cada campo alterado ocupa uma linha; textos extensos podem quebrar linha para manter o conteúdo legível. Os eventos por confirmar não são contabilizados como alterações confirmadas. 005, timestamp e alterações exclusivamente de comprimento/endereço no LDR são tratados como dados técnicos; criações e eliminações sem snapshot são apresentadas como eventos.</footer></div>`;
+    root=document.createElement('section');root.id='fm-audit-v2';root.innerHTML=`<div class="fm-top"><div><h2>Histórico de alterações</h2><p>Catalogação · Comparação de versões</p></div><button type="button" class="fm-native">${icon('fa-table')} Tabela original</button></div><div class="fm-view"><div class="fm-tabs" role="group" aria-label="Tipo de registo"><button type="button" data-tab="all" class="active"><span>${icon('fa-layer-group')} Visão geral</span><strong class="fm-tab-count">0</strong></button>${Object.entries(TYPES).map(([k,t])=>`<button type="button" data-tab="${k}" style="--tab-color:${t.color}"><span>${icon(t.icon)} ${t.title}</span><strong class="fm-tab-count">0</strong></button>`).join('')}</div><div class="fm-tools"><input type="search" class="fm-search" placeholder="Pesquisar valor, registo ou código de barras…" aria-label="Pesquisar eventos"><input type="search" class="fm-field-filter" placeholder="Campo (ex.: 200 $a)" aria-label="Campo modificado"><select class="fm-cataloger-filter" aria-label="Catalogador"><option value="">Todos os catalogadores</option></select><select class="fm-interface-filter" aria-label="Interface"><option value="">Todas as interfaces</option></select><select class="fm-action-filter" aria-label="Ação"><option value="all">Todas as ações</option><option value="MODIFY">Modificações</option><option value="ADD">Criações</option><option value="DELETE">Eliminações</option></select></div><div class="fm-tools fm-filters-secondary"><label>De <input type="date" class="fm-from" aria-label="Data inicial"></label><label>Até <input type="date" class="fm-to" aria-label="Data final"></label><label><input class="fm-tech" type="checkbox"> Campos técnicos</label><label><input class="fm-unknown" type="checkbox"> Eventos sem comparação</label><button type="button" class="fm-reset">Limpar filtros</button></div><div class="fm-page"><div><strong class="fm-range"></strong><div class="fm-page-summary" aria-live="polite"></div></div></div><div class="fm-linked-status" aria-live="polite" hidden></div><div class="fm-events"></div><footer class="fm-footer">Contagens dos eventos devolvidos pela pesquisa do Koha, não de todo o catálogo. Visão geral cronológica; 25 eventos por página. Os filtros de conteúdo analisam progressivamente os eventos abrangidos. As autoridades ligadas são consultadas no seu próprio histórico e respeitam os filtros desta vista. Cada campo alterado ocupa uma linha; textos extensos podem quebrar linha para manter o conteúdo legível. Os eventos por confirmar não são contabilizados como alterações confirmadas. 005, timestamp e alterações exclusivamente de comprimento/endereço no LDR são tratados como dados técnicos; criações e eliminações sem snapshot são apresentadas como eventos.</footer></div>`;
     nativeSection.before(root);nativeSection.classList.add('fm-native-hidden');if(nativeToolbar)nativeToolbar.classList.add('fm-native-hidden');
     const changeFilter=()=>{Object.keys(state.pages).forEach(t=>state.pages[t]=0);schedule();};
-    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{state.type=b.dataset.tab;if(state.type!=='all')state.openGroups.add(state.type);else Object.keys(TYPES).forEach(t=>state.openGroups.add(t));changeFilter();}));
-    root.querySelector('.fm-search').addEventListener('input',e=>{state.search=e.target.value;changeFilter();});
-    root.querySelector('.fm-action-filter').addEventListener('change',e=>{state.act=e.target.value;changeFilter();});
-    root.querySelector('.fm-tech').addEventListener('change',e=>{state.tech=e.target.checked;draw();});
-    root.querySelector('.fm-unknown').addEventListener('change',e=>{state.showUnknown=e.target.checked;draw();});
-    root.querySelector('.fm-expand-all').addEventListener('click',()=>{Object.keys(TYPES).forEach(t=>state.openGroups.add(t));schedule();});
-    root.querySelector('.fm-collapse-all').addEventListener('click',()=>{state.openGroups.clear();draw();});
-    root.querySelector('.fm-events').addEventListener('click',e=>{if(e.target.closest('.fm-search-both')){const a=document.getElementById('moduleAUTHORITIES'),c=document.getElementById('moduleCATALOGUING'),all=document.getElementById('moduleALL');if(a&&c){if(all)all.checked=false;a.checked=true;c.checked=true;document.getElementById('screen')?.click();a.form?.requestSubmit();}return;}const group=e.target.closest('[data-group]');if(group){const t=group.dataset.group;state.openGroups.has(t)?state.openGroups.delete(t):state.openGroups.add(t);schedule();return;}const pg=e.target.closest('[data-page-group]');if(pg){state.pages[pg.dataset.pageGroup]+=Number(pg.dataset.step);schedule();return;}const toggle=e.target.closest('.fm-event-toggle');if(toggle){const article=toggle.closest('.fm-event');const k=article.dataset.eventKey;const open=!state.openEvents.has(k);open?state.openEvents.add(k):state.openEvents.delete(k);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',(open?'Recolher':'Expandir')+' detalhes');toggle.innerHTML=icon(open?'fa-chevron-up':'fa-chevron-down')+`<span aria-hidden="true">${open?'⌃':'⌄'}</span>`;article.nextElementSibling.hidden=!open;}});
+    root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{state.type=b.dataset.tab;changeFilter();}));
+    let inputTimer;
+    for(const [selector,key] of [['.fm-search','search'],['.fm-field-filter','field']])root.querySelector(selector).addEventListener('input',e=>{state[key]=e.target.value;clearTimeout(inputTimer);inputTimer=setTimeout(changeFilter,180);});
+    for(const [selector,key] of [['.fm-from','from'],['.fm-to','to'],['.fm-cataloger-filter','cataloger'],['.fm-interface-filter','iface'],['.fm-action-filter','act']])root.querySelector(selector).addEventListener('change',e=>{state[key]=e.target.value;changeFilter();});
+    root.querySelector('.fm-tech').addEventListener('change',e=>{state.tech=e.target.checked;changeFilter();});
+    root.querySelector('.fm-unknown').addEventListener('change',e=>{state.showUnknown=e.target.checked;changeFilter();});
+    root.querySelector('.fm-reset').addEventListener('click',()=>{Object.assign(state,{search:'',field:'',from:'',to:'',cataloger:'',iface:'',act:'all',tech:false,showUnknown:true});syncInputs();changeFilter();});
+    root.querySelector('.fm-events').addEventListener('click',e=>{if(e.target.closest('.fm-search-both')){const a=document.getElementById('moduleAUTHORITIES'),c=document.getElementById('moduleCATALOGUING'),all=document.getElementById('moduleALL');if(a&&c){if(all)all.checked=false;a.checked=true;c.checked=true;document.getElementById('screen')?.click();a.form?.requestSubmit();}return;}const pg=e.target.closest('[data-page-group]');if(pg){state.pages[pg.dataset.pageGroup]+=Number(pg.dataset.step);schedule();}});
     root.querySelector('.fm-native').addEventListener('click',e=>{const isNative=nativeSection.classList.toggle('fm-native-hidden')===false;nativeToolbar?.classList.toggle('fm-native-hidden',!isNative);root.querySelector('.fm-view').hidden=isNative;e.currentTarget.innerHTML=isNative?`${icon('fa-chart-bar')} Vista de auditoria`:`${icon('fa-table')} Tabela original`;if(isNative){try{window.jQuery(table).DataTable().columns.adjust();}catch(e){}}});
     syncInputs();schedule();loadLinkedAuthorities(linkedBibId());
   }
@@ -829,7 +834,7 @@
 #fm-audit-v2 .fm-field-inline .fm-inline-code{font-size:10px;color:#506c7c;font-weight:600;background:#edf3f6;border-radius:2px;padding:1px 4px}
 #fm-audit-v2 .fm-inline-occ{font-size:10px;color:#728793}
 #fm-audit-v2 .fm-row-note{flex-basis:100%;font-size:10px;color:#7a8c96;line-height:1.4;margin-top:1px}
-#fm-audit-v2 .fm-flat-row.is-unknown td,#fm-audit-v2 .fm-flat-row.is-current td{background:#fffdfa}
+
 #fm-audit-v2 .fm-flat-row.is-added .fm-cell-before,#fm-audit-v2 .fm-flat-row.is-removed .fm-cell-after{color:#8c98a0}
 @media(max-width:850px){#fm-audit-v2 .fm-compact-table{min-width:760px}#fm-audit-v2 .fm-col-date{width:16%}#fm-audit-v2 .fm-col-user{width:18%}#fm-audit-v2 .fm-col-field{width:24%}#fm-audit-v2 .fm-col-before{width:17%}#fm-audit-v2 .fm-col-after{width:17%}#fm-audit-v2 .fm-col-iface{width:8%}}
 
@@ -861,11 +866,25 @@
 /* v2.8.1: linhas alternadas para leitura horizontal. */
 #fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row:nth-child(odd) > td{background-color:#fff}
 #fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row:nth-child(even) > td{background-color:#f0f5f8}
-#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-unknown > td,
-#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-current > td{background-color:#fffdfa}
-#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-unknown:nth-child(even) > td,
-#fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row.is-current:nth-child(even) > td{background-color:#f8f3e8}
 #fm-audit-v2 .fm-compact-table > tbody > tr.fm-flat-row:hover > td{background-color:#e6eff5}
+
+/* v2.9: cronologia integrada, filtros e grelha neutra. */
+#fm-audit-v2 .fm-tools{gap:6px 8px}
+#fm-audit-v2 .fm-search{flex:2 1 240px;min-width:170px}
+#fm-audit-v2 .fm-field-filter{flex:1 1 145px;min-width:120px;max-width:230px;height:28px;padding:4px 8px;margin:0;border:1px solid #dfe7ec;border-radius:4px;color:#304755;background:#fff;font-size:11px}
+#fm-audit-v2 .fm-tools select{max-width:220px;min-width:100px}
+#fm-audit-v2 .fm-filters-secondary{padding-top:2px;gap:6px 14px}
+#fm-audit-v2 .fm-filters-secondary input[type=date]{height:28px;padding:3px 6px;border:1px solid #dfe7ec;border-radius:4px;margin:0;background:#fff;color:#405967;font:inherit}
+#fm-audit-v2 .fm-reset{padding:3px 8px;color:#006699;font-size:11px}
+#fm-audit-v2 .fm-linked-status{font-size:10px;line-height:1.5;color:#607887;margin:0 0 7px}
+#fm-audit-v2 .fm-chronology-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f4f8fa;color:#264e66;border-bottom:1px solid #e1e8ed;font-size:12px}
+#fm-audit-v2 .fm-chronology-head span{font-size:10px;color:#627986}
+#fm-audit-v2 .fm-type-label{color:#006699;font-size:11px;font-weight:500;white-space:nowrap}
+#fm-audit-v2 .fm-type-id{display:block;color:#567181;font-size:10px;margin-top:1px;overflow-wrap:anywhere}
+#fm-audit-v2 .fm-chronology .fm-col-date{width:13%}#fm-audit-v2 .fm-chronology .fm-col-user{width:13%}#fm-audit-v2 .fm-chronology .fm-col-object{width:13%}#fm-audit-v2 .fm-chronology .fm-col-field{width:19%}#fm-audit-v2 .fm-chronology .fm-col-before,#fm-audit-v2 .fm-chronology .fm-col-after{width:17%}#fm-audit-v2 .fm-chronology .fm-col-iface{width:8%}
+#fm-audit-v2 .fm-compact-table td[rowspan]{vertical-align:top}
+#fm-audit-v2 .fm-compact-table tr.fm-event-first:not(:first-child) td{border-top:1px solid #dbe5eb}
+#fm-audit-v2 .fm-compact-table .fm-row-note,#fm-audit-v2 .fm-compact-table .fm-inline-status{color:#627986}
 `;
   function init(){let table=document.querySelector('#logst');if(!table&&linkedBibId()){const main=document.querySelector('main');if(!main)return;const wrapper=document.createElement('div');wrapper.className='page-section';wrapper.innerHTML='<table id="logst"><tbody></tbody></table>';main.append(wrapper);table=wrapper.querySelector('table');}if(!table)return;const style=document.createElement('style');style.id='fm-audit-v2-css';style.textContent=CSS;document.head.append(style);install(table);}
   if(window.jQuery)window.jQuery(()=>setTimeout(init,0));else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
