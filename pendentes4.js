@@ -1,4 +1,4 @@
-/* RBMO | Pendentes 1.2 | IntranetUserJS | Início
+/* RBMO | Pendentes 1.3 | IntranetUserJS | Início
    Substituir apenas a personalização anterior dos pendentes. */
 ;(function () {
   'use strict';
@@ -96,16 +96,16 @@
       #area-pending.rbmo-topo {margin:0 0 16px;padding:0;background:transparent;
         border:0;box-shadow:none;width:100%;box-sizing:border-box;clear:both}
       #area-pending.rbmo-topo .rbmo-original {display:none!important}
-      #rbmo-cartoes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));
-        gap:12px;margin:0 0 12px}
+      #rbmo-cartoes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));
+        gap:8px;margin:0 0 8px}
       #rbmo-cartoes a.rbmo-aviso {display:grid;grid-template-columns:auto minmax(0,1fr) auto;
-        align-items:center;gap:14px;padding:14px 18px;min-height:76px;box-sizing:border-box;
-        border:1px solid #d5dee6;border-radius:7px;background:white;color:#1c3043;
-        font-size:15px;line-height:1.35;font-weight:600;text-decoration:none}
-      #rbmo-cartoes .rbmo-aviso i {color:#517fa6;font-size:23px}
-      #rbmo-cartoes .rbmo-aviso small {display:block;color:#526477;font-size:13px;
-        margin-top:3px;font-weight:400;overflow-wrap:anywhere}
-      #rbmo-cartoes .rbmo-aviso strong {font-size:29px;color:#123963;font-variant-numeric:tabular-nums}
+        align-items:center;gap:9px;padding:7px 11px;min-height:50px;box-sizing:border-box;
+        border:1px solid #d5dee6;border-radius:5px;background:white;color:#1c3043;
+        font-size:13px;line-height:1.25;font-weight:600;text-decoration:none}
+      #rbmo-cartoes .rbmo-aviso i {color:#517fa6;font-size:16px}
+      #rbmo-cartoes .rbmo-aviso small {display:block;color:#526477;font-size:12px;
+        margin-top:1px;font-weight:400;overflow-wrap:anywhere}
+      #rbmo-cartoes .rbmo-aviso strong {font-size:20px;color:#123963;font-variant-numeric:tabular-nums}
       #rbmo-cartoes a.rbmo-aviso:hover {background:#f4f9fd;border-color:#739abc}
       #rbmo-cartoes a.rbmo-aviso:focus-visible {outline:3px solid #236ba5;outline-offset:2px}
     `;
