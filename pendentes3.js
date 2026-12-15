@@ -1,4 +1,4 @@
-/* RBMO | Pendentes 1.1 | IntranetUserJS | Início
+/* RBMO | Pendentes 1.2 | IntranetUserJS | Início
    Substituir apenas a personalização anterior dos pendentes. */
 ;(function () {
   'use strict';
@@ -69,24 +69,24 @@
     }
     const css = document.createElement('style');
     css.textContent = `
-      #rbmo-notificacoes {display:block;background:white;margin:0 0 16px;padding:0;border:none;width:100%;clear:both}
-      #rbmo-notificacoes > summary {display:flex;align-items:center;gap:12px 37px;
-        min-height:64px;box-sizing:border-box;padding:10px 12px 2px 4px;list-style:none;
-        border-bottom:1px solid #bfc2c5;cursor:pointer;font:400 18px/1.35 Arial,sans-serif;
+      #rbmo-notificacoes {display:block;background:white;margin:0 0 8px;padding:0;border:none;width:100%;clear:both}
+      #rbmo-notificacoes > summary {display:flex;align-items:center;gap:6px 24px;
+        min-height:38px;box-sizing:border-box;padding:6px 9px 6px 4px;list-style:none;
+        border-bottom:1px solid #dde1e4;cursor:pointer;font:400 13px/1.35 Arial,sans-serif;
         color:#61666b;background:white;text-align:left;flex-wrap:wrap}
       #rbmo-notificacoes > summary::-webkit-details-marker {display:none}
       #rbmo-notificacoes > summary::before,#rbmo-notificacoes > summary::after {display:none}
       #rbmo-notificacoes > summary:focus-visible {outline:2px solid #1268a7;outline-offset:2px}
-      #rbmo-notificacoes summary b {display:flex;align-items:center;gap:15px;color:#141619;font-size:20px;font-weight:700}
-      #rbmo-notificacoes svg {width:27px;height:29px;color:#393939}
-      #rbmo-notificacoes .rbmo-acao {display:flex;align-items:center;gap:24px;margin-left:auto;color:#0965ab;white-space:nowrap}
-      #rbmo-notificacoes .rbmo-acao::after {content:"";width:9px;height:9px;border:solid #444;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+      #rbmo-notificacoes summary b {display:flex;align-items:center;gap:8px;color:#38434c;font-size:14px;font-weight:600}
+      #rbmo-notificacoes svg {width:16px;height:18px;color:#56616a}
+      #rbmo-notificacoes .rbmo-acao {display:flex;align-items:center;gap:12px;margin-left:auto;color:#0965ab;white-space:nowrap}
+      #rbmo-notificacoes .rbmo-acao::after {content:"";width:6px;height:6px;border:solid #444;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
       #rbmo-notificacoes[open] .rbmo-acao::after {transform:translateY(3px) rotate(225deg)}
       #rbmo-notificacoes summary:hover .rbmo-acao {text-decoration:underline}
       #rbmo-notificacoes > #area-pending.rbmo-topo {padding-top:14px}
-      @media(max-width:850px){
-        #rbmo-notificacoes > summary {gap:8px 18px;font-size:15px;padding:10px 6px}
-        #rbmo-notificacoes summary b {font-size:17px;gap:7px}
+      @media(max-width:680px){
+        #rbmo-notificacoes > summary {gap:5px 14px;font-size:13px;padding:6px 6px}
+        #rbmo-notificacoes summary b {font-size:14px;gap:7px}
         #rbmo-notificacoes .rbmo-acao {gap:10px}
         #rbmo-notificacoes .rbmo-total {order:3;flex:1 0 45%}
       }
