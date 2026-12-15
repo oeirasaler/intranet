@@ -1,15 +1,15 @@
-/* RBMO | Pendentes 1.0 | IntranetUserJS | Início
+/* RBMO | Pendentes 1.1 | IntranetUserJS | Início
    Substituir apenas a personalização anterior dos pendentes. */
 ;(function () {
   'use strict';
   function iniciar() {
     const p = document.getElementById('area-pending');
     const noticias = document.getElementById('area-news');
-    if (!p || !noticias || p.contains(noticias) || document.getElementById('rbmo-cartoes')) return;
+    if (!p || !noticias || p.contains(noticias) || document.getElementById('rbmo-notificacoes')) return;
     const painel = document.createElement('nav');
     painel.id = 'rbmo-cartoes';
     painel.setAttribute('aria-label', 'Pendentes');
-    const ocultar = [];
+    const ocultar = [], resumo = [];
     const texto = el => el.textContent.replace(/\s+/g,' ').trim();
     const numero = el => texto(el).match(/(\d+)$/)?.[1];
     function cartao(link, titulo, detalhe, valor, icone) {
@@ -50,6 +50,9 @@
           cartao(x.link, x.rede ? 'Sugestões de toda a rede' : 'Sugestões da biblioteca',
             x.rede ? 'Todas as bibliotecas' : x.nome, x.valor,
             x.rede ? 'globe' : 'comment-o'));
+        const total = itens.find(x => x.rede) || itens[0];
+        resumo.push(total.valor + (Number(total.valor) === 1 ? ' sugestão' : ' sugestões') +
+          (total.rede ? ' na rede' : ' na biblioteca'));
         ocultar.push(s);
       }
     }
@@ -60,11 +63,36 @@
       if (valor) {
         cartao(u.querySelector('a[href]'), 'Alterações de leitores',
           'A aguardar aprovação', valor, 'users');
+        resumo.push(valor + (Number(valor) === 1 ? ' pedido' : ' pedidos') + ' de alteração');
         ocultar.push(u);
       }
     }
     const css = document.createElement('style');
     css.textContent = `
+      #rbmo-notificacoes {display:block;background:white;margin:0 0 16px;padding:0;border:none;width:100%;clear:both}
+      #rbmo-notificacoes > summary {display:flex;align-items:center;gap:12px 37px;
+        min-height:64px;box-sizing:border-box;padding:10px 12px 2px 4px;list-style:none;
+        border-bottom:1px solid #bfc2c5;cursor:pointer;font:400 18px/1.35 Arial,sans-serif;
+        color:#61666b;background:white;text-align:left;flex-wrap:wrap}
+      #rbmo-notificacoes > summary::-webkit-details-marker {display:none}
+      #rbmo-notificacoes > summary::before,#rbmo-notificacoes > summary::after {display:none}
+      #rbmo-notificacoes > summary:focus-visible {outline:2px solid #1268a7;outline-offset:2px}
+      #rbmo-notificacoes summary b {display:flex;align-items:center;gap:15px;color:#141619;font-size:20px;font-weight:700}
+      #rbmo-notificacoes svg {width:27px;height:29px;color:#393939}
+      #rbmo-notificacoes .rbmo-acao {display:flex;align-items:center;gap:24px;margin-left:auto;color:#0965ab;white-space:nowrap}
+      #rbmo-notificacoes .rbmo-acao::after {content:"";width:9px;height:9px;border:solid #444;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+      #rbmo-notificacoes[open] .rbmo-acao::after {transform:translateY(3px) rotate(225deg)}
+      #rbmo-notificacoes summary:hover .rbmo-acao {text-decoration:underline}
+      #rbmo-notificacoes > #area-pending.rbmo-topo {padding-top:14px}
+      @media(max-width:850px){
+        #rbmo-notificacoes > summary {gap:8px 18px;font-size:15px;padding:10px 6px}
+        #rbmo-notificacoes summary b {font-size:17px;gap:7px}
+        #rbmo-notificacoes .rbmo-acao {gap:10px}
+        #rbmo-notificacoes .rbmo-total {order:3;flex:1 0 45%}
+      }
+      @media(max-width:460px){
+        #rbmo-notificacoes .rbmo-total {flex-basis:100%}
+      }
       #area-pending.rbmo-topo {margin:0 0 16px;padding:0;background:transparent;
         border:0;box-shadow:none;width:100%;box-sizing:border-box;clear:both}
       #area-pending.rbmo-topo .rbmo-original {display:none!important}
@@ -83,7 +111,28 @@
     `;
     if (!painel.childElementCount && !texto(p)) return;
     document.head.append(css);
-    noticias.before(p);
+    const caixa = document.createElement('details');
+    caixa.id = 'rbmo-notificacoes';
+    const barra = document.createElement('summary');
+    barra.innerHTML = '<b><svg aria-hidden="true" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 0 1 4 0c4 1 5 4 5 8v3l3 5H2l3-5v-3c0-4 1-7 5-8ZM9 22a3.3 3.3 0 0 0 6 0"/></svg>Notificações</b>';
+    if (p.querySelectorAll('.pending-info').length > ocultar.length)
+      resumo.push(resumo.length ? 'Outros avisos' : 'Avisos pendentes');
+    resumo.forEach(t => {
+      const item = document.createElement('span');
+      item.className = 'rbmo-total';
+      item.textContent = t;
+      barra.append(item);
+    });
+    const acao = document.createElement('span');
+    acao.className = 'rbmo-acao';
+    acao.textContent = 'Ver detalhes';
+    caixa.addEventListener('toggle', () => {
+      acao.textContent = caixa.open ? 'Ocultar detalhes' : 'Ver detalhes';
+    });
+    barra.append(acao);
+    caixa.append(barra);
+    noticias.before(caixa);
+    caixa.append(p);
     p.classList.add('rbmo-topo');
     if (painel.childElementCount) {
       p.prepend(painel);
