@@ -1,4 +1,4 @@
-/* INTRANET_FRIENDLY_MODIFICATIONS v2.5 | Miguel Mimoso Correia / RBMO
+/* INTRANET_FRIENDLY_MODIFICATIONS v2.8 | Miguel Mimoso Correia / RBMO
  * Koha 24.05.x | /cgi-bin/koha/tools/viewlog.pl | IntranetUserJS
  * Substituir integralmente a versão anterior. Sem tags script.
  * Apenas GET same-origin; nenhum dado alterado. Histórico nativo por objeto.
@@ -10,7 +10,7 @@
   if (!location.pathname.endsWith('/tools/viewlog.pl')) return;
   if (window.INTRANET_CATALOGUING_CHANGES_ACTIVE) return;
   window.INTRANET_CATALOGUING_CHANGES_ACTIVE = true;
-  window.INTRANET_CATALOGUING_CHANGES_VERSION = '2.5';
+  window.INTRANET_CATALOGUING_CHANGES_VERSION = '2.8';
   const ITEM_FIELD_LABELS = {
     barcode: 'Código de barras',
     itemcallnumber: 'Cota',
@@ -393,7 +393,7 @@
       if(h){const tag=h[1],v=h[2];if(tag==='LDR'||Number(tag)<10){const data=v.startsWith('    ')?v.slice(4):v;current={tag,ind1:'',ind2:'',subfields:[],value:data};fields.push(current);continue;}
         const d=v.match(/^(.)(.)\s+([_$][0-9a-zA-Z])([\s\S]*)$/);if(!d)return null;
         const delim=d[3][0];const payload=d[3]+d[4];const regex=delim==='$'?/(?:^|\s)\$([0-9a-zA-Z])\s?/g:/(?:^|\s)_([0-9a-zA-Z])/g;const parts=[...payload.matchAll(regex)];if(!parts.length)return null;
-        current={tag,ind1:d[1],ind2:d[2],subfields:parts.map((p,i)=>({code:p[1],value:payload.slice(p.index+p[0].length,i+1<parts.length?parts[i+1].index:payload.length)})),value:''};fields.push(current);
+        current={tag,ind1:d[1]==='#'?' ':d[1],ind2:d[2]==='#'?' ':d[2],subfields:parts.map((p,i)=>({code:p[1],value:payload.slice(p.index+p[0].length,i+1<parts.length?parts[i+1].index:payload.length)})),value:''};fields.push(current);
       }else if(/^\s+[_$][0-9a-zA-Z]/.test(line)&&current?.subfields.length){const sub=line.match(/^\s+([_$])([0-9a-zA-Z])(.*)$/);current.subfields.push({code:sub[2],value:sub[1]==='$'?sub[3].replace(/^ /,''):sub[3]});}
       else{return null;}
     }
@@ -403,7 +403,7 @@
     let s=text(raw).trim();if(!s.includes('<record')&&/&(lt|quot);/.test(s)&&/(?:&lt;(?:marc:)?record|&quot;_marc&quot;)/.test(s)){const el=document.createElement('textarea');el.innerHTML=s;s=el.value;}const xml=s.match(/<(?:\w+:)?record\b[\s\S]*?<\/(?:\w+:)?record>/i);
     if(xml){const f=marcXmlToFields(xml[0]);if(f?.length)return f;}
     const json=s.replace(/^\s*(?:biblio|authority)\s+(?:(?:BEFORE|AFTER)\s*=>\s*)?/i,'');
-    if(json.startsWith('{')||json.startsWith('&quot;')){try{const obj=JSON.parse(json);const f=marcInJsonToFields(obj._marc||obj);if(f?.length)return f;}catch(e){}}
+    if(json.startsWith('{')||json.startsWith('&quot;')){try{const obj=JSON.parse(json);const payload=obj._marc||obj.record||obj.marc||obj;const f=marcInJsonToFields(typeof payload==='string'?JSON.parse(payload):payload);if(f?.length)return f;}catch(e){}}
     const perl=s.match(/['"]marcxml['"]\s*=>\s*'((?:\\.|[^'])*)'/i);if(perl){const f=marcXmlToFields(perl[1].replace(/\\'/g,"'").replace(/\\\\/g,'\\'));if(f?.length)return f;}
     return parseFormatted(s);
   }
@@ -468,21 +468,50 @@
     const delimiter=[',',';','\t','|'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
     const rows=[];let row=[],v='',q=false;for(let i=0;i<body.length;i++){const c=body[i];if(c==='"'){if(q&&body[i+1]==='"'){v+='"';i++;}else q=!q;}else if(!q&&c===delimiter){row.push(v);v='';}else if(!q&&c==='\n'){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v='';}else v+=c;}if(q)return [];if(v||row.length){row.push(v.replace(/\r$/,''));rows.push(row);}
     const headers=(rows.shift()||[]).map(x=>x.replace(/^\uFEFF/,'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
-    const out=[];for(const values of rows){const o=Object.fromEntries(headers.map((h,i)=>[h,values[i]||'']));const raw=(o.info||o.information||o.informacao||'').trim();const module=o.module||o.modulo||'';const id=String(o.object||o.objeto||'');const type=/authorit|autoridad/i.test(module)?'authority':/^item\b/i.test(raw)?'item':/^biblio\b/i.test(raw)?'biblio':'';if(type!==e.type||id!==e.id)continue;
-      out.push({type,id,raw,action:action(o.action||o.acao),stamp:normalStamp(o.timestamp||o.date||o.data),uid:String(o.user||o.borrowernumber||o.utilizador||''),nativeId:o.action_id||'',source:'CSV'});}
+    const out=[];for(const values of rows){const o=Object.fromEntries(headers.map((h,i)=>[h,values[i]||'']));const raw=(o.info||o.information||o.informacao||'').trim();const module=o.module||o.modulo||'';const obj=String(o.object||o.objeto||'').trim();let id=obj;let type=/authorit|autoridad/i.test(module)?'authority':/^item\b/i.test(raw)?'item':/^biblio\b/i.test(raw)?'biblio':'';
+      if(e.type==='authority'&&(!module||/authorit|autoridad/i.test(module))){type='authority';id=(obj.match(/\d+/)||[])[0]||e.id;}
+      if(e.type==='biblio'&&(!module||/catalog|cat[aá]logo/i.test(module))&&!/^item\b/i.test(raw)){const explicit=o.biblionumber||o['n.o de registo']||o['numero de registo'];if(explicit){type='biblio';id=String(explicit);}else if(type==='biblio')id=(obj.match(/\d+/)||[])[0]||e.id;}
+      if(type!==e.type||String(id)!==String(e.id))continue;
+      const act=action(o.action||o.acao);if(!['ADD','MODIFY','DELETE'].includes(act))continue;
+      out.push({type,id:String(id),raw,action:act,stamp:normalStamp(o.timestamp||o.date||o.data),uid:String(o.user||o.borrowernumber||o.utilizador||''),nativeId:o.action_id||o['action id']||o.id||'',source:'CSV',date:o.timestamp||o.date||o.data||'',user:o.user_name||o['user name']||o.catalogador||o.librarian||o['bibliotecario']||o.utilizador_nome||o.user||o.utilizador||'',iface:o.interface||'',barcodeCurrent:o.barcode||'',href:e.type==='authority'?'/cgi-bin/koha/authorities/detail.pl?authid='+id:''});}
     return out;
+  }
+  // O Dashboard de Catalogação consulta viewlog.pl sem output para HTML, e com output=csv para CSV.
+  const normHead=v=>text(v).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function logTable(doc){return doc.querySelector('#logst')||[...doc.querySelectorAll('table')].find(t=>{const h=normHead(t.querySelector('thead')?.textContent||'');return /data|date/.test(h)&&/tecnico|user|librarian|catalogador/.test(h)&&/modulo|module/.test(h)&&/acao|action/.test(h)&&/objeto|object/.test(h)&&/info/.test(h);});}
+  function technicalText(cell,type){
+    const preferred=cell.querySelector('.loginfo, pre');const copy=(preferred||cell).cloneNode(true);copy.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));
+    const raw=text(copy.textContent).replace(/\u00a0/g,' ').trim();
+    if(type==='authority'){const pos=raw.search(/\bauthority\s+(?:(?:BEFORE|AFTER)\s*=>|\{)/i);if(pos>=0)return raw.slice(pos).trim();}
+    return raw;
+  }
+  function readHistoryRow(tr,table,e){
+    const headers=[...table.querySelectorAll('thead th')].map(th=>normHead(th.textContent));
+    const idx=(names,fallback)=>{const i=headers.findIndex(h=>names.some(n=>h.includes(n)));return i<0?fallback:i;};
+    const order=[idx(['data','date','timestamp'],0),idx(['tecnico','catalogador','user','librarian'],1),idx(['modulo','module'],2),idx(['acao','action'],3),idx(['objeto','object'],4),idx(['info'],5),idx(['interface'],6)];
+    const cells=order.map(i=>tr.cells[i]);if(!cells.slice(0,6).every(Boolean))return null;
+    const copy=tr.ownerDocument.createElement('tr');for(const c of cells){copy.append(c?c.cloneNode(true):tr.ownerDocument.createElement('td'));}
+    let r=readRow(copy);
+    if(e.type==='authority'){
+      const module=normHead(cells[2].textContent);if(module&&!/autoridad|authorit/.test(module))return null;
+      const obj=text(cells[4].textContent).trim(), id=getURLId(cells[4],['authid','authority_id'])||(obj.match(/\d+/)||[])[0]||e.id;
+      if(String(id)!==String(e.id))return null;
+      if(!r)r={type:'authority',id:String(id),object:obj,action:action(cells[3].textContent),stamp:normalStamp(cells[0].getAttribute('data-order')||cells[0].textContent),date:cells[0].textContent.trim(),user:cells[1].textContent.trim(),uid:getURLId(cells[1],['borrowernumber'])||(cells[1].textContent.match(/\((\d+)\)\s*$/)||[])[1]||'',iface:cells[6]?.textContent.trim()||'',nativeId:'',href:'/cgi-bin/koha/authorities/detail.pl?authid='+id};
+      r.id=String(id);r.type='authority';r.raw=technicalText(cells[5],'authority');
+    }
+    return r&&r.type===e.type&&String(r.id)===String(e.id)&&['ADD','MODIFY','DELETE'].includes(r.action)?r:null;
   }
   function history(e){
     if(!e.id)return Promise.resolve(null);const key=e.type+':'+e.id;
     if(!historyCache.has(key))historyCache.set(key,(async()=>{
-      const p=new URLSearchParams({do_it:'1',modules:e.type==='authority'?'AUTHORITIES':'CATALOGUING',object:e.id,output:'screen'});
+      const p=new URLSearchParams({do_it:'1',modules:e.type==='authority'?'AUTHORITIES':'CATALOGUING',object:e.id});if(e.type==='biblio')p.set('object_type','biblio');if(e.type!=='authority')p.set('output','screen');
       const url='/cgi-bin/koha/tools/viewlog.pl?';
       const html=await request(url+p,'text/html');let rows=[];
-      if(html){const doc=new DOMParser().parseFromString(html,'text/html');const table=doc.querySelector('#logst');if(table)rows=Array.from(table.querySelectorAll('tbody tr')).map(readRow).filter(r=>r&&r.type===e.type&&r.id===e.id);}
+      if(html){const doc=new DOMParser().parseFromString(html,'text/html');const table=logTable(doc);if(table)rows=Array.from(table.querySelectorAll('tbody tr')).map(tr=>readHistoryRow(tr,table,e)).filter(Boolean);}
       // A via HTML é preferida quando o conteúdo original e a ordem estão disponíveis.
-      if(!rows.length||rows.some(r=>!r.stamp)||!rows.some(r=>r.nativeId===e.nativeId&&e.nativeId||r.raw===e.raw&&r.stamp===e.stamp)||rows.some(r=>r.action==='MODIFY'&&!snapshot(r.type,r.raw))){
+      if(e.type==='authority'||!rows.length||rows.some(r=>!r.stamp)||!rows.some(r=>r.nativeId===e.nativeId&&e.nativeId||r.raw===e.raw&&r.stamp===e.stamp)||rows.some(r=>r.action==='MODIFY'&&!snapshot(r.type,r.raw))){
         p.set('output','csv');const body=await request(url+p,'text/csv,text/plain;q=0.9,*/*;q=0.8');const csv=csvLogs(body,e);
-        if(csv.length){if(!rows.length)rows=csv;else{for(const r of rows){const hits=csv.filter(c=>c.action===r.action&&c.stamp===r.stamp&&c.uid===r.uid);if(hits.length===1&&rows.filter(x=>x.action===r.action&&x.stamp===r.stamp&&x.uid===r.uid).length===1&&!snapshot(r.type,r.raw)&&snapshot(r.type,hits[0].raw))r.raw=hits[0].raw;}if(csv.length>rows.length)rows=csv;}}
+        if(csv.length){if(!rows.length)rows=csv;else{for(const r of rows){const hits=csv.filter(c=>c.action===r.action&&c.stamp===r.stamp&&c.uid===r.uid);if(hits.length===1&&rows.filter(x=>x.action===r.action&&x.stamp===r.stamp&&x.uid===r.uid).length===1&&!snapshot(r.type,r.raw)&&snapshot(r.type,hits[0].raw))r.raw=hits[0].raw;}if(csv.length>rows.length){for(const c of csv){const hits=rows.filter(r=>r.nativeId&&c.nativeId?r.nativeId===c.nativeId:r.action===c.action&&r.stamp===c.stamp&&(!c.uid||!r.uid||c.uid===r.uid));if(hits.length===1){const h=hits[0];if(h.user)c.user=h.user;if(h.iface)c.iface=h.iface;if(!snapshot(c.type,c.raw)&&snapshot(h.type,h.raw))c.raw=h.raw;}}rows=csv;}}}
       }
       if(!rows.length&&e.type==='item'&&e.bibId){const bp=new URLSearchParams({do_it:'1',modules:'CATALOGUING',object:e.bibId,object_type:'biblio',output:'csv'});rows=csvLogs(await request(url+bp,'text/csv'),e);}
       if(!rows.length||rows.some(r=>!r.stamp))return null;
@@ -491,7 +520,7 @@
   }
   async function currentMarc(e){
     const path='/api/v1/'+(e.type==='authority'?'authorities':'biblios')+'/'+encodeURIComponent(e.id);
-    for(const accept of ['application/marc-in-json','application/marcxml+xml','text/plain']){
+    for(const accept of (e.type==='biblio'?['application/marcxml+xml','application/marc-in-json','text/plain']:['application/marc-in-json','application/marcxml+xml','text/plain'])){
       const body=await request(path,accept);if(body){const f=parseMarc(body);if(f?.length)return f;}
     }
     return null;
@@ -509,7 +538,8 @@
     let before,after,source='Histórico do Koha',isCurrent=false;
     if(e.type==='item'){
       after=snapshot(e.type,l.raw);
-      if(!prev||prev.action!=='MODIFY')return unknown('O primeiro estado disponível do exemplar é posterior à alteração. O Koha não guardou o valor anterior neste evento; consulte o histórico completo.');
+      if(after?.barcode)e.barcodeHistorical=after.barcode;
+      if(!prev||!['MODIFY','ADD'].includes(prev.action)||!snapshot(e.type,prev.raw))return unknown('O primeiro estado disponível do exemplar é posterior à alteração. O Koha não guardou o valor anterior neste evento; consulte o histórico completo.');
       before=snapshot(e.type,prev.raw);
       if(before&&after&&(before.__partial||after.__partial||JSON.stringify(Object.keys(before).sort())!==JSON.stringify(Object.keys(after).sort()))){source='Comparação parcial: apenas campos presentes nos dois snapshots';isCurrent=true;}
     }else{
@@ -552,12 +582,77 @@
     return `<span class="fm-inline-diff" title="${label}"><span class="fm-inline-code">${esc(r.code||r.field)}${r.occ?' '+esc(r.occ):''}</span> ${r.change==='added'?`<span class="fm-new">+ ${after}</span>`:r.change==='removed'?`<span class="fm-old">− ${before}</span>`:`<span class="fm-old">${before}</span> <span class="fm-inline-arrow">→</span> <span class="fm-new">${after}</span>`}</span>`;
   }
   
+
+  const itemBarcodeCache=new Map();
+  async function enrichBarcode(e){
+    if(e.type!=='item')return;
+    const snap=parseItem(e.raw);
+    if(snap?.barcode){e.barcodeHistorical=snap.barcode;return;}
+    if(!e.id)return;
+    if(!itemBarcodeCache.has(e.id))itemBarcodeCache.set(e.id,(async()=>{
+      const body=await request('/api/v1/items/'+encodeURIComponent(e.id),'application/json');
+      try{const item=JSON.parse(body||'null');return text(item?.external_id??item?.barcode);}catch(_){return '';}
+    })());
+    e.barcodeCurrent=await itemBarcodeCache.get(e.id)||e.barcodeCurrent||'';
+  }
+  function barcodeCell(e){
+    const b=e.barcodeHistorical||parseItem(e.raw)?.barcode;
+    const id=esc(e.id||'—');
+    if(b)return `<span class="fm-barcode" title="Código de barras no evento · exemplar ${id}">${esc(b)}</span>`;
+    if(e.barcodeCurrent)return `<span class="fm-barcode" title="Código de barras atual, não confirmado para a data do evento · exemplar ${id}">${esc(e.barcodeCurrent)}</span> <small class="fm-current-barcode">atual</small>`;
+    return `<span title="Código de barras não disponível">#${id}</span>`;
+  }
+  function interfaceLabel(e){const v=text(e.iface).trim();if(e.uid==='0'||/^(cron|commandline|command.?line|script|system|sistema)$/i.test(v))return 'Sistema';if(/^(intranet|staff|tecnico|técnico)$/i.test(v))return 'Técnico';if(/^opac$/i.test(v))return 'OPAC';if(/^api$/i.test(v))return 'API';if(/^sip2?$/i.test(v))return 'SIP2';return v||'—';}
+  // O histórico bibliográfico nativo não inclui autoridades. Identificar ligações $9
+  // no MARC atual e nos snapshots disponíveis, e obter cada histórico no módulo próprio.
+  const linked={status:'idle',total:0,loaded:0,failed:0,readable:false};
+  const authTags=new Set(['500','600','601','602','604','605','606','607','608','700','701','702','710','711','712','720','721','722']);
+  function linkedBibId(){
+    const p=new URLSearchParams(location.search);
+    const getForm=n=>{const el=document.querySelector('[name="'+n+'"]');return el?.value||'';};
+    const positive=v=>/^\d+$/.test(String(v||''))&&Number(v)>0?String(Number(v)):'';
+    const typ=(p.get('object_type')||getForm('object_type')).toLowerCase();
+    const obj=positive(p.get('object')||getForm('object'));
+    const explicit=positive(p.get('biblionumber')||p.get('biblio_id')||getForm('biblionumber'));
+    if(explicit)return explicit;
+    if(typ==='biblio'&&obj)return obj;
+    if(typ&&typ!=='biblio')return '';
+    // POST e filtros nativos podem omitir object_type do URL. Usar os registos efetivamente devolvidos.
+    const ids=new Set();for(const e of state.events){if(e.type==='biblio'){const id=positive(e.id);if(id)ids.add(id);}else if(e.type==='item'){const id=positive(e.bibId||parseItem(e.raw)?.biblionumber||parseItem(e.raw)?.biblio_id);if(id)ids.add(id);}}
+    if(obj&&ids.has(obj)&&ids.size===1)return obj;
+    if(!obj&&ids.size===1)return [...ids][0];
+    return '';
+  }
+  function linkedAuthorityIds(fields,ids){for(const f of fields||[]){if(!authTags.has(f.tag))continue;for(const sub of f.subfields||[]){const v=text(sub.value).trim();if(sub.code==='9'&&/^\d+$/.test(v)&&Number(v)>0)ids.add(v);}}}
+  async function loadLinkedAuthorities(bibId){
+    if(!bibId||linked.status!=='idle')return;
+    linked.status='loading';draw();
+    try{
+      const ids=new Set(),bib={type:'biblio',id:bibId};
+      for(const e of state.events.filter(e=>e.type==='biblio'&&e.id===bibId)){const f=snapshot(e.type,e.raw);if(f){linked.readable=true;linkedAuthorityIds(f,ids);}}
+      const [current,old]=await Promise.all([currentMarc(bib),history(bib)]);
+      if(current){linked.readable=true;linkedAuthorityIds(current,ids);}
+      for(const e of old||[]){const f=snapshot('biblio',e.raw);if(f){linked.readable=true;linkedAuthorityIds(f,ids);}}
+      linked.total=ids.size;linked.bibId=bibId;linked.noEvents=0;
+      const todo=[...ids];
+      const known=new Set(state.events.filter(e=>e.type==='authority').map(keyOf));
+      async function worker(){while(todo.length){const id=todo.shift();try{const logs=await history({type:'authority',id});if(!logs){linked.failed++;continue;}if(!logs.length)linked.noEvents++;
+        for(const e of logs){if(!['ADD','MODIFY','DELETE'].includes(e.action))continue;const k=keyOf(e);if(known.has(k))continue;known.add(k);e.linkedAuthority=true;state.events.push(e);}
+      }catch(_){linked.failed++;}finally{linked.loaded++;if(root?.isConnected)schedule();}}}
+      await Promise.all(Array.from({length:Math.min(3,todo.length)},worker));
+      state.events.sort((a,b)=>b.stamp.localeCompare(a.stamp)||Number(b.nativeId||0)-Number(a.nativeId||0));
+      linked.status='done';schedule();
+    }catch(_){linked.status='error';draw();}
+  }
+  function linkedSummary(){if(!linkedBibId())return '';if(linked.status==='loading')return linked.total?`A consultar autoridades ligadas: ${linked.loaded}/${linked.total} · bibliográfico ${linked.bibId}`:'A procurar autoridades ligadas no MARC e respetivos históricos…';if(linked.status==='error')return 'Não foi possível consultar as autoridades ligadas.';if(linked.status==='done'){if(!linked.readable)return 'Não foi possível ler o MARC bibliográfico.';if(!linked.total)return 'Não foram encontradas ligações $9 nos registos recuperados.';return `${linked.total} autoridade(s) identificada(s) · bibliográfico ${linked.bibId} · histórico próprio, sem limite de datas da pesquisa bibliográfica${linked.failed?' · '+linked.failed+' sem histórico recuperado (sem logs ou acesso indisponível)':''}.`;}return 'A preparar consulta de autoridades ligadas…';}
+
   function eventRows(e,r){
     const shown=r?.rows.filter(v=>state.tech||!v.technical)||[];
-    const iface=esc(e.iface||'Técnico');
-    const base=(fieldHtml,beforeHtml,afterHtml,rowClass='',title='')=>`<tr class="fm-event fm-flat-row ${rowClass}" data-event-key="${esc(keyOf(e))}"${title?` title="${esc(title)}"`:''}><td class="fm-cell-date">${esc(e.date||'—')}</td><td class="fm-cell-user">${esc(e.user||'—')}</td><td class="fm-cell-field">${fieldHtml}</td><td class="fm-cell-before">${beforeHtml}</td><td class="fm-cell-after">${afterHtml}</td><td class="fm-cell-iface">${iface}</td></tr>`;
+    const iface=esc(interfaceLabel(e));
+    const objectCell=e.type==='item'?`<td class="fm-cell-object">${barcodeCell(e)}</td>`:e.type==='authority'?`<td class="fm-cell-object">${e.id?`<a href="/cgi-bin/koha/authorities/detail.pl?authid=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">${esc(e.id)}</a>`:'—'}</td>`:'';
+    const base=(fieldHtml,beforeHtml,afterHtml,rowClass='',title='')=>`<tr class="fm-event fm-flat-row ${rowClass}" data-event-key="${esc(keyOf(e))}"${title?` title="${esc(title)}"`:''}><td class="fm-cell-date">${esc(e.date||'—')}</td><td class="fm-cell-user">${esc(e.user||'—')}</td>${objectCell}<td class="fm-cell-field">${fieldHtml}</td><td class="fm-cell-before">${beforeHtml}</td><td class="fm-cell-after">${afterHtml}</td><td class="fm-cell-iface">${iface}</td></tr>`;
     if(!r) return base('<span class="fm-inline-status loading">A consultar…</span>','—','—','is-loading');
-    const statusLabel = r.status==='unknown' ? 'Comparação indisponível' : r.status==='current' ? 'Comparação com estado atual' : r.status==='event' ? labelAction(e.action) : r.status==='same' ? 'Sem diferenças de conteúdo' : '';
+    const statusLabel = r.status==='unknown' ? 'Comparação indisponível' : r.status==='current' ? (r.note?.startsWith('Comparação parcial')?'Comparação parcial':r.note?.startsWith('Comparação indicativa')?'Comparação indicativa':'Comparação com estado atual') : r.status==='event' ? labelAction(e.action) : r.status==='same' ? 'Sem diferenças de conteúdo' : '';
     const note = r.note || '';
     if(shown.length){
       return shown.map((row,idx)=>{
@@ -569,14 +664,15 @@
     const fieldHtml = `<div class="fm-field-inline"><strong>${esc(statusLabel||labelAction(e.action))}</strong>${note?`<div class="fm-row-note">${esc(note)}</div>`:''}</div>`;
     return base(fieldHtml,'—','—',`is-${r.status||'event'}`,note);
   }
-  function eventTable(events){return '<div class="fm-table-scroll"><table class="fm-compact-table"><colgroup><col class="fm-col-date"><col class="fm-col-user"><col class="fm-col-field"><col class="fm-col-before"><col class="fm-col-after"><col class="fm-col-iface"></colgroup><thead><tr><th>Dia e hora</th><th>Catalogador</th><th>Campo modificado</th><th>Antes</th><th>Depois</th><th>Interface</th></tr></thead><tbody>'+events.map(e=>eventRows(e,state.results.get(keyOf(e)))).join('')+'</tbody></table></div>';}
+  function eventTable(events){const type=events[0]?.type;const label=type==='item'?'Código de barras':type==='authority'?'Autoridade n.º':'';return '<div class="fm-table-scroll"><table class="fm-compact-table '+(label?'fm-has-object':'')+'"><colgroup><col class="fm-col-date"><col class="fm-col-user">'+(label?'<col class="fm-col-object">':'')+'<col class="fm-col-field"><col class="fm-col-before"><col class="fm-col-after"><col class="fm-col-iface"></colgroup><thead><tr><th>Dia e hora</th><th>Catalogador</th>'+(label?'<th>'+label+'</th>':'')+'<th>Campo modificado</th><th>Antes</th><th>Depois</th><th>Interface</th></tr></thead><tbody>'+events.map(e=>eventRows(e,state.results.get(keyOf(e)))).join('')+'</tbody></table></div>';}
+
   function setResults(e,r){state.results.set(keyOf(e),r);}
-  function filtered(){const q=state.search.trim().toLocaleLowerCase('pt-PT');return state.events.filter(e=>(state.type==='all'||e.type===state.type)&&(state.act==='all'||e.action===state.act)&&(!q||[e.id,e.user,e.date,e.object,e.raw,identity(e)].join(' ').toLocaleLowerCase('pt-PT').includes(q)));}
+  function filtered(){const q=state.search.trim().toLocaleLowerCase('pt-PT');return state.events.filter(e=>(state.type==='all'||e.type===state.type)&&(state.act==='all'||e.action===state.act)&&(!q||[e.id,e.user,e.date,e.object,e.raw,e.barcodeHistorical,e.barcodeCurrent,identity(e)].join(' ').toLocaleLowerCase('pt-PT').includes(q)));}
   function visibleResult(r){return !r||r.status==='event'||r.status==='changed'||(r.status==='current'&&r.rows.some(v=>state.tech||!v.technical))||(state.tech&&r.status==='same'&&r.rows.length)||state.showUnknown&&(r.status==='unknown'||r.status==='current');}
   let root, nativeSection, nativeToolbar;
   function updateTabs(){const items=state.events;for(const t of ['all','biblio','item','authority']){const b=root.querySelector(`[data-tab="${t}"]`);if(!b)continue;const list=t==='all'?items:items.filter(e=>e.type===t);b.querySelector('.fm-tab-count').textContent=list.length;b.setAttribute('aria-pressed',String(state.type===t));b.classList.toggle('active',state.type===t);}}
   function groupPage(t,all){const list=all.filter(e=>e.type===t);const max=Math.max(0,Math.ceil(list.length/PAGE)-1);state.pages[t]=Math.min(max,Math.max(0,state.pages[t]));return {list,max,page:list.slice(state.pages[t]*PAGE,(state.pages[t]+1)*PAGE)};}
-  function emptyReason(t){const control=document.getElementById(t==='authority'?'moduleAUTHORITIES':'moduleCATALOGUING');const all=document.getElementById('moduleALL');if(control&&!control.checked&&!all?.checked)return 'Módulo não incluído na pesquisa original. Selecione '+(t==='authority'?'Autoridades':'Catálogo')+' no formulário e pesquise novamente.';if(control?.closest('label')?.querySelector('.fa-triangle-exclamation'))return 'O Koha sinaliza que o registo de logs deste módulo está desativado. Verifique '+(t==='authority'?'AuthoritiesLog':'CataloguingLog')+'.';return 'Nenhum evento deste tipo corresponde à pesquisa e aos filtros atuais.';}
+  function emptyReason(t){if(t==='authority'&&linkedBibId())return linkedSummary();const control=document.getElementById(t==='authority'?'moduleAUTHORITIES':'moduleCATALOGUING');const all=document.getElementById('moduleALL');if(control&&!control.checked&&!all?.checked)return 'Módulo não incluído na pesquisa original. Selecione '+(t==='authority'?'Autoridades':'Catálogo')+' no formulário e pesquise novamente.';if(control?.closest('label')?.querySelector('.fa-triangle-exclamation'))return 'O Koha sinaliza que o registo de logs deste módulo está desativado. Verifique '+(t==='authority'?'AuthoritiesLog':'CataloguingLog')+'.';return 'Nenhum evento deste tipo corresponde à pesquisa e aos filtros atuais.';}
   function draw(){
     if(!root)return;updateTabs();const all=filtered();root.querySelector('.fm-range').textContent=all.length?`${all.length} eventos na pesquisa`:'Nenhum evento corresponde aos filtros';
     root.querySelector('.fm-page-summary').textContent='Uma linha por campo alterado · comparação direta entre antes e depois.';
@@ -584,13 +680,13 @@
     const types=Object.keys(TYPES).filter(t=>state.type==='all'||state.type===t);
     root.querySelector('.fm-events').innerHTML=types.map(t=>{const {list,max,page}=groupPage(t,all);const open=state.openGroups.has(t);const known=page.map(e=>state.results.get(keyOf(e))).filter(Boolean);const nSame=known.filter(r=>r.status==='same'&&!(state.tech&&r.rows.length)).length;const uncertain=known.filter(r=>r.status==='unknown'||r.status==='current').length;const pending=page.length-known.length;const shown=page.filter(e=>visibleResult(state.results.get(keyOf(e))));
       const summary=known.length?`${known.filter(r=>r.status==='changed').length} com diferenças · ${nSame} sem diferenças (ocultos) · ${uncertain} por confirmar${pending?' · '+pending+' por analisar':''}`:list.length?'Ainda não analisado':'';
-      return `<section class="fm-group"><button type="button" class="fm-group-toggle" data-group="${t}" aria-expanded="${open}"><span class="fm-group-icon">${icon(TYPES[t].icon)}</span><span class="fm-group-label"><strong>${TYPES[t].title}</strong><small>${list.length?'Eventos na pesquisa':esc(emptyReason(t))}</small></span><span class="fm-group-number">${list.length}</span>${icon(open?'fa-chevron-up':'fa-chevron-down')}</button><div class="fm-group-body" ${open?'':'hidden'}>${list.length?`<div class="fm-group-nav"><span>${state.pages[t]*PAGE+1}–${Math.min((state.pages[t]+1)*PAGE,list.length)} de ${list.length} · ${esc(summary)}</span><div><button type="button" data-page-group="${t}" data-step="-1" ${state.pages[t]===0?'disabled':''}>‹</button> <button type="button" data-page-group="${t}" data-step="1" ${state.pages[t]>=max?'disabled':''}>›</button></div></div>${shown.length?eventTable(shown):'<div class="fm-empty">Não foram encontradas diferenças de conteúdo nesta página.</div>'}`:`<div class="fm-empty">${esc(emptyReason(t))}${t==='authority'&&document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleAUTHORITIES').checked&&!document.getElementById('moduleALL')?.checked&&!document.getElementById('object')?.value?'<br><button type="button" class="fm-search-both">Pesquisar também Autoridades</button>':''}</div>`}</div></section>`;
+      return `<section class="fm-group"><button type="button" class="fm-group-toggle" data-group="${t}" aria-expanded="${open}"><span class="fm-group-icon">${icon(TYPES[t].icon)}</span><span class="fm-group-label"><strong>${TYPES[t].title}</strong><small>${t==='authority'&&linkedBibId()?esc(linkedSummary()):list.length?'Eventos na pesquisa':esc(emptyReason(t))}</small></span><span class="fm-group-number">${list.length}</span>${icon(open?'fa-chevron-up':'fa-chevron-down')}</button><div class="fm-group-body" ${open?'':'hidden'}>${list.length?`<div class="fm-group-nav"><span>${state.pages[t]*PAGE+1}–${Math.min((state.pages[t]+1)*PAGE,list.length)} de ${list.length} · ${esc(summary)}</span><div><button type="button" data-page-group="${t}" data-step="-1" ${state.pages[t]===0?'disabled':''}>‹</button> <button type="button" data-page-group="${t}" data-step="1" ${state.pages[t]>=max?'disabled':''}>›</button></div></div>${shown.length?eventTable(shown):'<div class="fm-empty">Não foram encontradas diferenças de conteúdo nesta página.</div>'}`:`<div class="fm-empty">${esc(emptyReason(t))}${t==='authority'&&document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleAUTHORITIES').checked&&!document.getElementById('moduleALL')?.checked&&!document.getElementById('object')?.value?'<br><button type="button" class="fm-search-both">Pesquisar também Autoridades</button>':''}</div>`}</div></section>`;
     }).join('');
     root.querySelectorAll('.fm-event').forEach(el=>{if(opened.has(el.dataset.eventKey)){const d=el.nextElementSibling?.querySelector('.fm-raw');if(d)d.open=true;}});
   }
   // Limite global de 3 consultas simultâneas; tarefas partilhadas para paginação rápida.
   const jobs=new Map(), queue=[];let active=0;
-  function pump(){while(active<3&&queue.length){const job=queue.shift();active++;Promise.resolve().then(()=>analyse(job.e)).catch(()=>unknown('Ocorreu um erro na consulta ou interpretação.')).then(r=>{setResults(job.e,r);jobs.delete(job.k);active--;if(root&&root.isConnected)draw();pump();});}}
+  function pump(){while(active<3&&queue.length){const job=queue.shift();active++;Promise.resolve().then(async()=>{const r=await analyse(job.e);await enrichBarcode(job.e);return r;}).catch(()=>unknown('Ocorreu um erro na consulta ou interpretação.')).then(r=>{setResults(job.e,r);jobs.delete(job.k);active--;if(root&&root.isConnected)draw();pump();});}}
   function schedule(){draw();const all=filtered();for(const t of Object.keys(TYPES)){if(!state.openGroups.has(t)||(state.type!=='all'&&state.type!==t))continue;for(const e of groupPage(t,all).page){const k=keyOf(e);if(!state.results.has(k)&&!jobs.has(k)){jobs.set(k,true);queue.push({e,k});}}}pump();}
   function syncInputs(){root.querySelector('.fm-search').value=state.search;root.querySelector('.fm-action-filter').value=state.act;root.querySelector('.fm-tech').checked=state.tech;root.querySelector('.fm-unknown').checked=state.showUnknown;}
   function install(table){
@@ -598,9 +694,9 @@
     let rows=Array.from(table.querySelectorAll('tbody tr'));
     try{if(window.jQuery?.fn?.dataTable?.isDataTable(table))rows=window.jQuery(table).DataTable().rows().nodes().toArray();}catch(e){}
     state.events=rows.map(readRow).filter(e=>e&&['ADD','MODIFY','DELETE'].includes(e.action)).sort((a,b)=>b.stamp.localeCompare(a.stamp));
-    if(!state.events.length&&!document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleCATALOGUING'))return;
+    if(!state.events.length&&!linkedBibId()&&!document.getElementById('moduleAUTHORITIES')&&!document.getElementById('moduleCATALOGUING'))return;
     nativeSection=table.closest('.page-section')||table.parentElement;nativeToolbar=document.getElementById('toolbar');
-    root=document.createElement('section');root.id='fm-audit-v2';root.innerHTML=`<div class="fm-top"><div><h2>Histórico de alterações</h2><p>Catalogação · Comparação de versões</p></div><button type="button" class="fm-native">${icon('fa-table')} Tabela original</button></div><div class="fm-view"><div class="fm-tabs" role="group" aria-label="Tipo de registo"><button type="button" data-tab="all" class="active"><span>${icon('fa-layer-group')} Visão geral</span><strong class="fm-tab-count">0</strong></button>${Object.entries(TYPES).map(([k,t])=>`<button type="button" data-tab="${k}" style="--tab-color:${t.color}"><span>${icon(t.icon)} ${t.title}</span><strong class="fm-tab-count">0</strong></button>`).join('')}</div><div class="fm-tools"><input type="search" class="fm-search" placeholder="Pesquisar registo, trabalhador ou valor…" aria-label="Pesquisar eventos"><select class="fm-action-filter" aria-label="Ação"><option value="all">Todas as ações</option><option value="MODIFY">Modificações</option><option value="ADD">Criações</option><option value="DELETE">Eliminações</option></select><label><input class="fm-tech" type="checkbox"> Campos técnicos</label><label><input class="fm-unknown" type="checkbox"> Eventos sem comparação</label></div><div class="fm-page"><div><strong class="fm-range"></strong><div class="fm-page-summary" aria-live="polite"></div></div><div><button type="button" class="fm-expand-all">Expandir categorias</button> <button type="button" class="fm-collapse-all">Recolher categorias</button></div></div><div class="fm-events"></div><footer class="fm-footer">Contagens dos eventos devolvidos pela pesquisa do Koha, não de todo o catálogo. As três categorias abrem automaticamente; 25 eventos por página e por categoria. Cada evento ocupa uma linha; textos extensos podem quebrar linha para manter o conteúdo legível. Os eventos por confirmar não são contabilizados como alterações confirmadas. 005, timestamp e alterações exclusivamente de comprimento/endereço no LDR são tratados como dados técnicos; criações e eliminações sem snapshot são apresentadas como eventos.</footer></div>`;
+    root=document.createElement('section');root.id='fm-audit-v2';root.innerHTML=`<div class="fm-top"><div><h2>Histórico de alterações</h2><p>Catalogação · Comparação de versões</p></div><button type="button" class="fm-native">${icon('fa-table')} Tabela original</button></div><div class="fm-view"><div class="fm-tabs" role="group" aria-label="Tipo de registo"><button type="button" data-tab="all" class="active"><span>${icon('fa-layer-group')} Visão geral</span><strong class="fm-tab-count">0</strong></button>${Object.entries(TYPES).map(([k,t])=>`<button type="button" data-tab="${k}" style="--tab-color:${t.color}"><span>${icon(t.icon)} ${t.title}</span><strong class="fm-tab-count">0</strong></button>`).join('')}</div><div class="fm-tools"><input type="search" class="fm-search" placeholder="Pesquisar registo, trabalhador ou valor…" aria-label="Pesquisar eventos"><select class="fm-action-filter" aria-label="Ação"><option value="all">Todas as ações</option><option value="MODIFY">Modificações</option><option value="ADD">Criações</option><option value="DELETE">Eliminações</option></select><label><input class="fm-tech" type="checkbox"> Campos técnicos</label><label><input class="fm-unknown" type="checkbox"> Eventos sem comparação</label></div><div class="fm-page"><div><strong class="fm-range"></strong><div class="fm-page-summary" aria-live="polite"></div></div><div><button type="button" class="fm-expand-all">Expandir categorias</button> <button type="button" class="fm-collapse-all">Recolher categorias</button></div></div><div class="fm-events"></div><footer class="fm-footer">Contagens dos eventos devolvidos pela pesquisa do Koha, não de todo o catálogo. As três categorias abrem automaticamente; 25 eventos por página e por categoria. Cada campo alterado ocupa uma linha; textos extensos podem quebrar linha para manter o conteúdo legível. Os eventos por confirmar não são contabilizados como alterações confirmadas. 005, timestamp e alterações exclusivamente de comprimento/endereço no LDR são tratados como dados técnicos; criações e eliminações sem snapshot são apresentadas como eventos.</footer></div>`;
     nativeSection.before(root);nativeSection.classList.add('fm-native-hidden');if(nativeToolbar)nativeToolbar.classList.add('fm-native-hidden');
     const changeFilter=()=>{Object.keys(state.pages).forEach(t=>state.pages[t]=0);schedule();};
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{state.type=b.dataset.tab;if(state.type!=='all')state.openGroups.add(state.type);else Object.keys(TYPES).forEach(t=>state.openGroups.add(t));changeFilter();}));
@@ -612,7 +708,7 @@
     root.querySelector('.fm-collapse-all').addEventListener('click',()=>{state.openGroups.clear();draw();});
     root.querySelector('.fm-events').addEventListener('click',e=>{if(e.target.closest('.fm-search-both')){const a=document.getElementById('moduleAUTHORITIES'),c=document.getElementById('moduleCATALOGUING'),all=document.getElementById('moduleALL');if(a&&c){if(all)all.checked=false;a.checked=true;c.checked=true;document.getElementById('screen')?.click();a.form?.requestSubmit();}return;}const group=e.target.closest('[data-group]');if(group){const t=group.dataset.group;state.openGroups.has(t)?state.openGroups.delete(t):state.openGroups.add(t);schedule();return;}const pg=e.target.closest('[data-page-group]');if(pg){state.pages[pg.dataset.pageGroup]+=Number(pg.dataset.step);schedule();return;}const toggle=e.target.closest('.fm-event-toggle');if(toggle){const article=toggle.closest('.fm-event');const k=article.dataset.eventKey;const open=!state.openEvents.has(k);open?state.openEvents.add(k):state.openEvents.delete(k);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',(open?'Recolher':'Expandir')+' detalhes');toggle.innerHTML=icon(open?'fa-chevron-up':'fa-chevron-down')+`<span aria-hidden="true">${open?'⌃':'⌄'}</span>`;article.nextElementSibling.hidden=!open;}});
     root.querySelector('.fm-native').addEventListener('click',e=>{const isNative=nativeSection.classList.toggle('fm-native-hidden')===false;nativeToolbar?.classList.toggle('fm-native-hidden',!isNative);root.querySelector('.fm-view').hidden=isNative;e.currentTarget.innerHTML=isNative?`${icon('fa-chart-bar')} Vista de auditoria`:`${icon('fa-table')} Tabela original`;if(isNative){try{window.jQuery(table).DataTable().columns.adjust();}catch(e){}}});
-    syncInputs();schedule();
+    syncInputs();schedule();loadLinkedAuthorities(linkedBibId());
   }
   const CSS=`
 .fm-native-hidden{display:none!important}
@@ -736,8 +832,33 @@
 #fm-audit-v2 .fm-flat-row.is-unknown td,#fm-audit-v2 .fm-flat-row.is-current td{background:#fffdfa}
 #fm-audit-v2 .fm-flat-row.is-added .fm-cell-before,#fm-audit-v2 .fm-flat-row.is-removed .fm-cell-after{color:#8c98a0}
 @media(max-width:850px){#fm-audit-v2 .fm-compact-table{min-width:760px}#fm-audit-v2 .fm-col-date{width:16%}#fm-audit-v2 .fm-col-user{width:18%}#fm-audit-v2 .fm-col-field{width:24%}#fm-audit-v2 .fm-col-before{width:17%}#fm-audit-v2 .fm-col-after{width:17%}#fm-audit-v2 .fm-col-iface{width:8%}}
+
+/* v2.7: Identificação do exemplar e da autoridade; sem título bibliográfico. */
+#fm-audit-v2 .fm-col-date{width:13%}#fm-audit-v2 .fm-col-user{width:16%}#fm-audit-v2 .fm-col-field{width:21%}#fm-audit-v2 .fm-col-before,#fm-audit-v2 .fm-col-after{width:21%}#fm-audit-v2 .fm-col-iface{width:8%}
+#fm-audit-v2 .fm-has-object .fm-col-date{width:12%}#fm-audit-v2 .fm-has-object .fm-col-user{width:15%}#fm-audit-v2 .fm-col-object{width:12%}#fm-audit-v2 .fm-has-object .fm-col-field{width:19%}#fm-audit-v2 .fm-has-object .fm-col-before,#fm-audit-v2 .fm-has-object .fm-col-after{width:17%}#fm-audit-v2 .fm-has-object .fm-col-iface{width:8%}
+#fm-audit-v2 .fm-cell-object{font-variant-numeric:tabular-nums;color:#38586b}#fm-audit-v2 .fm-barcode{font-weight:600;white-space:nowrap}#fm-audit-v2 .fm-current-barcode{font-size:9px;color:#7a8c96}#fm-audit-v2 .fm-cell-object a{color:#006699}#fm-audit-v2 .fm-compact-table td{padding:4px 7px}
+
+
+/* v2.7.1: mais respiro lateral */
+#fm-audit-v2{padding:0 18px !important}
+#fm-audit-v2 .fm-top,
+#fm-audit-v2 .fm-tabs,
+#fm-audit-v2 .fm-tools,
+#fm-audit-v2 .fm-page,
+#fm-audit-v2 .fm-footer{padding-left:0;padding-right:0}
+#fm-audit-v2 .fm-events{padding:0}
+#fm-audit-v2 .fm-group{margin-left:0;margin-right:0}
+#fm-audit-v2 .fm-group-toggle{padding-left:12px;padding-right:12px}
+#fm-audit-v2 .fm-group-body{padding-left:12px !important;padding-right:12px !important}
+#fm-audit-v2 .fm-empty{padding-left:12px;padding-right:12px}
+#fm-audit-v2 .fm-table-scroll{margin-left:0;margin-right:0}
+#fm-audit-v2 .fm-compact-table th:first-child,
+#fm-audit-v2 .fm-compact-table td:first-child{padding-left:10px}
+#fm-audit-v2 .fm-compact-table th:last-child,
+#fm-audit-v2 .fm-compact-table td:last-child{padding-right:10px}
+@media(max-width:850px){#fm-audit-v2{padding:0 12px !important}#fm-audit-v2 .fm-group-toggle{padding-left:10px;padding-right:10px}#fm-audit-v2 .fm-group-body{padding-left:8px !important;padding-right:8px !important}}
 `;
-  function init(){const table=document.querySelector('#logst');if(!table)return;const style=document.createElement('style');style.id='fm-audit-v2-css';style.textContent=CSS;document.head.append(style);install(table);}
+  function init(){let table=document.querySelector('#logst');if(!table&&linkedBibId()){const main=document.querySelector('main');if(!main)return;const wrapper=document.createElement('div');wrapper.className='page-section';wrapper.innerHTML='<table id="logst"><tbody></tbody></table>';main.append(wrapper);table=wrapper.querySelector('table');}if(!table)return;const style=document.createElement('style');style.id='fm-audit-v2-css';style.textContent=CSS;document.head.append(style);install(table);}
   if(window.jQuery)window.jQuery(()=>setTimeout(init,0));else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 
